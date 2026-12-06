@@ -1,0 +1,12 @@
+# Rahasia (API key)
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Data lokal
+instance/*.db
+static/uploads/bukti/

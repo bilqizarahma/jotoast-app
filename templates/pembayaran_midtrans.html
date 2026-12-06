@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembayaran Online - Jotoast</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
+</head>
+<body class="checkout-page font-sans flex justify-center min-h-screen">
+    <div class="checkout-shell w-full min-h-screen relative">
+
+        <div class="checkout-header px-6 py-6 flex items-center gap-4">
+            <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}" class="btn-back">&larr; Status</a>
+            <h1 class="text-white text-2xl font-bold tracking-tight">Pembayaran Online</h1>
+        </div>
+
+        <div class="page-container space-y-6">
+
+            {% include '_notifications.html' %}
+
+            <div class="checkout-grid checkout-grid--even">
+
+                <div class="checkout-card checkout-sticky bg-white rounded-2xl p-6 text-center">
+                    <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Total Pembayaran</p>
+                    <p class="text-4xl font-extrabold text-gray-900 mt-1">{{ transaksi.total_bayar|rupiah }}</p>
+                    <p class="text-sm text-gray-500 mt-1">Kode pesanan {{ transaksi.kode_pesanan }}</p>
+                    {% if transaksi.ongkir %}
+                    <p class="text-xs text-gray-500 mt-3">Termasuk ongkos kirim {{ transaksi.ongkir|rupiah }}.</p>
+                    {% endif %}
+                    <p class="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
+                        Mode sandbox: pembayaran ini hanya simulasi dan tidak memindahkan uang asli.
+                    </p>
+                </div>
+
+                <div class="space-y-6">
+                    <ol class="checkout-card bg-white rounded-2xl p-5 space-y-2 text-sm text-gray-700 list-decimal list-inside">
+                        <li>Tekan <strong>Bayar Sekarang</strong> untuk membuka jendela pembayaran TF.</li>
+                        <li>Pilih metode pembayaran dan selesaikan pembayaran.</li>
+                        <li>Status pesanan berubah otomatis menjadi lunas dan pesanan mulai diproses.</li>
+                    </ol>
+                    <div class="checkout-card p-5 sm:p-6 rounded-2xl space-y-3">
+                        <button type="button" id="tombol-bayar"
+                                class="checkout-submit block w-full text-center text-gray-900 px-6 py-4 rounded-xl font-bold shadow-lg">
+                            Bayar Sekarang
+                        </button>
+                        <button type="button" id="tombol-cek"
+                                class="block w-full min-h-[44px] rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-800 hover:bg-gray-50">
+                            Saya Sudah Bayar, Cek Status
+                        </button>
+                        <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}"
+                           class="block w-full min-h-[44px] leading-[44px] text-center rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-800 hover:bg-gray-50">
+                            Kembali ke Status Pesanan
+                        </a>
+                        <p id="pesan-bayar" class="text-xs text-center text-gray-500"></p>
+                        {% if midtrans_sandbox %}
+                        <p class="text-xs text-center text-gray-500">
+                            Mode sandbox: untuk transfer / virtual account, selesaikan pembayaran simulasi di
+                            <a href="https://simulator.sandbox.midtrans.com" target="_blank" rel="noopener" class="underline font-semibold">Midtrans Simulator</a>,
+                            lalu tekan <strong>Saya Sudah Bayar, Cek Status</strong>.
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ snap_js_url }}" data-client-key="{{ client_key }}"></script>
+    <script>
+        const tokenSnap = {{ transaksi.midtrans_token|tojson }};
+        const urlStatus = "{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}";
+        const urlSinkron = "{{ url_for('sinkron_pembayaran', kode=transaksi.kode_pesanan) }}";
+        const pesan = document.getElementById('pesan-bayar');
+        const tombolBayar = document.getElementById('tombol-bayar');
+        const tombolCek = document.getElementById('tombol-cek');
+
+        // Tanya server status terbaru. Jika sudah lunas pindah ke halaman status,
+        // jika belum tetap di halaman ini (tidak berputar) dengan pesan yang jelas.
+        async function cekPembayaran() {
+            if (window.snap && window.snap.hide) window.snap.hide();
+            tombolCek.disabled = true;
+            pesan.textContent = 'Memeriksa status pembayaran...';
+
+            const batas = new AbortController();
+            const timer = setTimeout(() => batas.abort(), 12000);
+            try {
+                const res = await fetch(urlSinkron, { method: 'POST', signal: batas.signal });
+                const data = await res.json();
+
+                if (data.status_pembayaran === 'Lunas') {
+                    window.location.href = urlStatus;
+                    return;
+                }
+                pesan.textContent = data.error
+                    ? data.error
+                    : 'Pembayaran belum diterima. Selesaikan pembayaran dulu, lalu tekan "Saya Sudah Bayar, Cek Status" lagi.';
+            } catch (e) {
+                pesan.textContent = 'Status belum bisa diperiksa. Coba tekan "Saya Sudah Bayar, Cek Status" lagi.';
+            } finally {
+                clearTimeout(timer);
+                tombolCek.disabled = false;
+            }
+        }
+
+        tombolBayar.addEventListener('click', () => {
+            window.snap.pay(tokenSnap, {
+                onSuccess: cekPembayaran,
+                onPending: cekPembayaran,
+                onError: () => { pesan.textContent = 'Pembayaran gagal. Silakan coba lagi.'; },
+                onClose: () => { pesan.textContent = 'Jendela pembayaran ditutup. Kamu bisa membukanya lagi.'; }
+            });
+        });
+        tombolCek.addEventListener('click', cekPembayaran);
+    </script>
+</body>
+</html>
