@@ -1,118 +1,311 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pembayaran QRIS - Jotoast</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
-</head>
-<body class="checkout-page font-sans flex justify-center min-h-screen">
-    <div class="checkout-shell w-full min-h-screen relative">
 
-        <div class="checkout-header px-6 py-6 flex items-center gap-4">
-            <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}" class="btn-back">&larr; Status</a>
-            <h1 class="text-white text-2xl font-bold tracking-tight">Bayar dengan QRIS</h1>
+    <style>
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.jotoast-qris-page {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #faf8f5;
+            color: #1c1917;
+            overflow-x: hidden;
+        }
+
+        @keyframes smoothFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-page-enter {
+            animation: smoothFadeUp 0.55s var(--ease-smooth) forwards;
+        }
+
+        .animate-section {
+            opacity: 0;
+            animation: smoothFadeUp 0.6s var(--ease-smooth) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.06s; }
+        .delay-2 { animation-delay: 0.14s; }
+        .delay-3 { animation-delay: 0.22s; }
+
+        .btn-primary-glow {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f5b841 0%, #f7c763 100%);
+            color: #1c1917;
+            transition: transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), filter 0.25s ease;
+        }
+
+        .btn-primary-glow::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.42) 50%, transparent 75%);
+            transform: translateX(-120%);
+            transition: transform 0.7s var(--ease-smooth);
+        }
+
+        .btn-primary-glow:hover {
+            filter: brightness(1.03);
+            transform: translateY(-1.5px);
+            box-shadow: 0 14px 26px -10px rgba(245, 184, 65, 0.65);
+        }
+
+        .btn-primary-glow:hover::after {
+            transform: translateX(120%);
+        }
+
+        .btn-primary-glow:active {
+            transform: scale(0.985);
+        }
+
+        .btn-secondary-smooth {
+            transition: transform 0.25s var(--ease-smooth), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-secondary-smooth:hover {
+            background-color: #faf8f5;
+            border-color: #d6d3d1;
+        }
+
+        .btn-secondary-smooth:active {
+            transform: scale(0.985);
+        }
+
+        .qris-payment-image {
+            width: 100%;
+            max-width: 245px;
+            height: auto;
+            margin: 0 auto;
+            display: block;
+            border-radius: 0.75rem;
+        }
+
+        @media (min-width: 1024px) {
+            .qris-payment-image {
+                max-width: 270px;
+            }
+        }
+    </style>
+</head>
+<body class="jotoast-qris-page flex flex-col min-h-screen selection:bg-[#f5b841] selection:text-[#1c1917]">
+
+    <!-- Sticky Glass Navbar (Disamakan dengan menu_online.html) -->
+    <header class="sticky top-0 z-40 w-full bg-[#1c1917]/95 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-10 py-3 sm:py-3.5 flex justify-between items-center gap-3">
+            <a href="{{ url_for('home') }}" class="min-w-0 focus:outline-none group">
+                <span class="block text-[#f5b841] text-xl sm:text-2xl font-extrabold tracking-tight leading-none group-hover:opacity-90 transition-opacity">
+                    Jotoast
+                </span>
+                <span class="block text-stone-300 text-[11px] sm:text-xs mt-1 leading-tight">
+                    Pembayaran QRIS
+                </span>
+            </a>
+        </div>
+    </header>
+
+    <main class="animate-page-enter flex-1 max-w-xl sm:max-w-2xl lg:max-w-5xl w-full mx-auto px-4 sm:px-8 lg:px-10 pt-5 pb-14 sm:py-9">
+
+        <!-- Breadcrumb & Heading -->
+        <div class="mb-6 sm:mb-7">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-stone-500 mb-3">
+                <a href="{{ url_for('home') }}" class="hover:text-amber-700 transition-colors inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Beranda</span>
+                </a>
+                <span class="text-stone-300 select-none">/</span>
+                <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}" class="hover:text-amber-700 transition-colors">Status Pesanan</a>
+                <span class="text-stone-300 select-none">/</span>
+                <span class="text-stone-900 font-bold">Bayar dengan QRIS</span>
+            </nav>
+
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight">Bayar dengan QRIS</h1>
+            <p class="text-stone-500 text-xs sm:text-sm lg:text-base mt-1">Pindai kode QR di bawah ini sesuai nominal pembayaranmu.</p>
         </div>
 
-        <div class="page-container space-y-6">
-
+        <div class="space-y-5 lg:space-y-6">
             {% include '_notifications.html' %}
 
-            <div class="checkout-grid checkout-grid--even">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
 
-                <!-- Kiri: total + gambar QRIS -->
-                <div class="checkout-card checkout-sticky bg-white rounded-2xl p-6 text-center">
-                    <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Total Pembayaran</p>
-                    <p class="text-4xl font-extrabold text-gray-900 mt-1">{{ transaksi.total_bayar|rupiah }}</p>
-                    <p class="text-sm text-gray-500 mt-1">Kode pesanan {{ transaksi.kode_pesanan }}</p>
-
-                    <div class="qris-image-frame mt-5">
-                        {% if qris_demo %}
-                        <img src="{{ url_for('qris_demo_image', kode=transaksi.kode_pesanan) }}"
-                             alt="QR pembayaran demo untuk pesanan {{ transaksi.kode_pesanan }}"
-                             class="qris-payment-image">
-                        {% elif qris_ada %}
-                        <img src="{{ url_for('static', filename=qris_filename) }}"
-                             alt="QRIS Jotoast"
-                             class="qris-payment-image">
-                        {% else %}
-                        <p class="text-sm text-gray-400 px-4">Gambar QRIS belum dipasang.</p>
-                        {% endif %}
-                    </div>
-                    {% if qris_demo %}
-                    <p class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
-                        Mode demo: QR ini tidak memindahkan uang. Scan akan menyelesaikan pembayaran simulasi.
-                    </p>
-                    {% else %}
-                    <p class="mt-3 text-xs text-gray-500">
-                        Setelah pembayaran asli dilakukan, kasir akan memverifikasi dan memperbarui status.
-                    </p>
-                    {% endif %}
-                    {% if not qris_demo %}
-                    <p class="text-xs text-gray-500 mt-3">Pastikan nominal yang dibayar sama persis dengan total di atas.</p>
-                    {% endif %}
-                </div>
-
-                <!-- Kanan: langkah pembayaran -->
-                <div class="space-y-6">
-
-                    {% if qris_demo %}
-                    <ol class="checkout-card bg-white rounded-2xl p-5 space-y-2 text-sm text-gray-700 list-decimal list-inside">
-                        <li>Scan QR menggunakan kamera ponsel.</li>
-                        <li>Buka tautan yang muncul untuk menyelesaikan simulasi.</li>
-                        <li>Status pembayaran berubah menjadi lunas dan pesanan mulai diproses.</li>
-                    </ol>
-                    <div class="checkout-card p-5 sm:p-6 rounded-2xl space-y-3">
-                        <a href="{{ qris_demo_url }}"
-                           class="checkout-submit block w-full text-center text-gray-900 px-6 py-4 rounded-xl font-bold shadow-lg">
-                            Simulasikan Pembayaran
-                        </a>
-                        <p class="text-xs text-center text-gray-500">
-                            Tombol ini hanya untuk mencoba alur tanpa memindai QR.
-                        </p>
-                    </div>
-                    {% else %}
-                    <ol class="checkout-card bg-white rounded-2xl p-5 space-y-2 text-sm text-gray-700 list-decimal list-inside">
-                        <li>Buka aplikasi bank atau e-wallet, lalu pilih <strong>Scan QRIS</strong>.</li>
-                        <li>Scan kode dan bayar sesuai nominal.</li>
-                        <li>Unggah bukti pembayaran agar kasir dapat memverifikasi.</li>
-                    </ol>
-                    <form action="{{ url_for('bayar_qris', kode=transaksi.kode_pesanan) }}"
-                          method="POST" enctype="multipart/form-data"
-                          class="checkout-card p-5 sm:p-6 rounded-2xl space-y-4">
-                        {% if transaksi.bukti_bayar %}
+                <!-- Kartu Total & Kode QRIS -->
+                <section class="animate-section delay-1 lg:col-span-6 bg-white rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden flex flex-col justify-between">
+                    <!-- Ringkasan Nominal & Kode Pesanan -->
+                    <div class="px-5 py-5 sm:px-7 sm:py-6 bg-[#fcfbf9] border-b border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <p class="text-sm font-semibold text-gray-800 mb-2">Bukti pembayaran terkirim</p>
-                            <a href="{{ url_for('static', filename=transaksi.bukti_bayar) }}"
-                               target="_blank" rel="noopener">
-                                <img src="{{ url_for('static', filename=transaksi.bukti_bayar) }}"
-                                     alt="Bukti pembayaran yang telah dikirim"
-                                     class="w-full max-h-64 object-contain rounded-xl border border-gray-200 bg-white">
-                            </a>
-                            <p class="text-xs text-gray-500 mt-2">
-                                Pembayaran menunggu verifikasi. Kamu bisa memilih file baru untuk mengganti bukti.
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-stone-400">Total Pembayaran</p>
+                            <p class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight mt-0.5">
+                                {{ transaksi.total_bayar|rupiah }}
                             </p>
                         </div>
-                        {% endif %}
-                        <div>
-                            <label for="bukti" class="block text-gray-800 font-semibold mb-2">
-                                {% if transaksi.bukti_bayar %}Ganti bukti pembayaran{% else %}Bukti pembayaran{% endif %}
-                            </label>
-                            <input type="file" id="bukti" name="bukti" required
-                                   accept="image/jpeg,image/png,image/webp"
-                                   class="block w-full text-sm text-gray-700 border border-gray-300 rounded-xl p-3 bg-white">
-                            <p class="text-xs text-gray-500 mt-2">Format JPG, PNG, atau WEBP. Maksimal 5 MB.</p>
+                        <div class="self-start sm:self-center">
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#fff8e6] border border-[#f3d28a]/80 text-xs font-extrabold text-amber-900">
+                                <span class="text-amber-700 font-semibold">Kode:</span>
+                                <span>{{ transaksi.kode_pesanan }}</span>
+                            </span>
                         </div>
-                        <button type="submit"
-                                class="checkout-submit w-full text-gray-900 px-6 py-4 rounded-xl font-bold shadow-lg">
-                            {% if transaksi.bukti_bayar %}Kirim Ulang Bukti Pembayaran{% else %}Kirim Bukti Pembayaran{% endif %}
-                        </button>
+                    </div>
+
+                    <!-- Area QR Code -->
+                    <div class="p-5 sm:p-7 lg:p-8 text-center flex-1 flex flex-col justify-center">
+                        <div class="qris-image-frame inline-flex items-center justify-center p-4 sm:p-5 lg:p-6 rounded-2xl bg-[#faf8f5] border border-stone-200/90 shadow-inner mx-auto">
+                            {% if qris_demo %}
+                            <img src="{{ url_for('qris_demo_image', kode=transaksi.kode_pesanan) }}"
+                                 alt="QR pembayaran demo untuk pesanan {{ transaksi.kode_pesanan }}"
+                                 class="qris-payment-image">
+                            {% elif qris_ada %}
+                            <img src="{{ url_for('static', filename=qris_filename) }}"
+                                 alt="QRIS Jotoast"
+                                 class="qris-payment-image">
+                            {% else %}
+                            <div class="py-10 px-6 text-center">
+                                <p class="text-xs sm:text-sm font-semibold text-stone-400">Gambar QRIS belum dipasang.</p>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        {% if qris_demo %}
+                        <div class="mt-4 rounded-2xl bg-[#fff8e6] border border-[#f3d28a]/80 px-4 py-3 text-xs sm:text-sm font-semibold text-amber-900 leading-relaxed">
+                            Mode demo: QR ini tidak memindahkan uang. Scan akan menyelesaikan pembayaran simulasi.
+                        </div>
+                        {% else %}
+                        <div class="mt-4 space-y-1 text-xs sm:text-sm text-stone-500 leading-relaxed max-w-md mx-auto">
+                            <p class="font-bold text-stone-800">Pastikan nominal yang dibayar sama persis dengan total di atas.</p>
+                            <p>Setelah pembayaran asli dilakukan, kasir akan memverifikasi dan memperbarui status.</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- Kolom Kanan (Laptop): Langkah Pembayaran + Bagian Aksi -->
+                <div class="lg:col-span-6 flex flex-col gap-5 lg:gap-6">
+
+                    <!-- Langkah Pembayaran -->
+                    <section class="animate-section delay-2 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 p-5 sm:p-6 lg:p-7 shadow-sm">
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-400 mb-3.5">Cara Pembayaran</h2>
+                        {% if qris_demo %}
+                        <ol class="space-y-3 text-xs sm:text-sm text-stone-700">
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">1</span>
+                                <span class="leading-relaxed">Scan QR menggunakan kamera ponsel.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">2</span>
+                                <span class="leading-relaxed">Buka tautan yang muncul untuk menyelesaikan simulasi.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">3</span>
+                                <span class="leading-relaxed">Status pembayaran berubah menjadi lunas dan pesanan mulai diproses.</span>
+                            </li>
+                        </ol>
+                        {% else %}
+                        <ol class="space-y-3 text-xs sm:text-sm text-stone-700">
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">1</span>
+                                <span class="leading-relaxed">Buka aplikasi bank atau e-wallet, lalu pilih <strong class="text-stone-900">Scan QRIS</strong>.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">2</span>
+                                <span class="leading-relaxed">Scan kode dan bayar sesuai nominal.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">3</span>
+                                <span class="leading-relaxed">Unggah bukti pembayaran agar kasir dapat memverifikasi.</span>
+                            </li>
+                        </ol>
+                        {% endif %}
+                    </section>
+
+                    <!-- Bagian Aksi: Mode Demo vs Form Upload Bukti -->
+                    {% if qris_demo %}
+                    <section class="animate-section delay-3 flex-1 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 p-5 sm:p-6 lg:p-7 shadow-sm flex flex-col justify-between space-y-2.5 text-center">
+                        <div class="space-y-2.5">
+                            <a href="{{ qris_demo_url }}"
+                               class="btn-primary-glow w-full min-h-[44px] px-5 py-3 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Simulasikan Pembayaran</span>
+                            </a>
+                            <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}"
+                               class="btn-secondary-smooth w-full min-h-[44px] px-5 py-3 flex items-center justify-center rounded-xl border border-stone-200/90 bg-white text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900">
+                                Kembali ke Status Pesanan
+                            </a>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-stone-500 pt-2">
+                            Tombol ini hanya untuk mencoba alur tanpa memindai QR.
+                        </p>
+                    </section>
+                    {% else %}
+                    <form action="{{ url_for('bayar_qris', kode=transaksi.kode_pesanan) }}"
+                          method="POST" enctype="multipart/form-data"
+                          class="animate-section delay-3 flex-1 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 p-5 sm:p-6 lg:p-7 shadow-sm flex flex-col justify-between space-y-4">
+
+                        <div class="space-y-4">
+                            {% if transaksi.bukti_bayar %}
+                            <div class="rounded-2xl bg-[#faf8f5] border border-stone-200/80 p-4">
+                                <div class="flex items-center justify-between gap-2 mb-2.5">
+                                    <p class="text-xs sm:text-sm font-extrabold text-stone-900">Bukti pembayaran terkirim</p>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Menunggu Verifikasi</span>
+                                </div>
+                                <a href="{{ url_for('static', filename=transaksi.bukti_bayar) }}"
+                                   target="_blank" rel="noopener"
+                                   class="block overflow-hidden rounded-xl border border-stone-200 bg-white hover:border-[#f5b841] transition-colors">
+                                    <img src="{{ url_for('static', filename=transaksi.bukti_bayar) }}"
+                                         alt="Bukti pembayaran yang telah dikirim"
+                                         class="w-full max-h-60 object-contain mx-auto">
+                                </a>
+                                <p class="text-[11px] sm:text-xs text-stone-500 mt-2">
+                                    Pembayaran menunggu verifikasi. Kamu bisa memilih file baru untuk mengganti bukti.
+                                </p>
+                            </div>
+                            {% endif %}
+
+                            <div>
+                                <label for="bukti" class="block text-stone-900 font-bold text-xs sm:text-sm mb-2">
+                                    {% if transaksi.bukti_bayar %}Ganti bukti pembayaran{% else %}Bukti pembayaran{% endif %}
+                                </label>
+                                <input type="file" id="bukti" name="bukti" required
+                                       accept="image/jpeg,image/png,image/webp"
+                                       class="block w-full text-xs sm:text-sm text-stone-700 border border-stone-300 rounded-xl p-2.5 bg-[#faf8f5] focus:bg-white focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all file:mr-3 file:py-1.5 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-extrabold file:bg-[#1c1917] file:text-[#f5b841] hover:file:bg-stone-800 file:cursor-pointer">
+                                <p class="text-[11px] sm:text-xs text-stone-500 mt-1.5">Format JPG, PNG, atau WEBP. Maksimal 5 MB.</p>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 space-y-2.5">
+                            <button type="submit"
+                                    class="btn-primary-glow w-full min-h-[44px] px-5 py-3 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                                <span>{% if transaksi.bukti_bayar %}Kirim Ulang Bukti Pembayaran{% else %}Kirim Bukti Pembayaran{% endif %}</span>
+                            </button>
+
+                            <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}"
+                               class="btn-secondary-smooth w-full min-h-[44px] px-5 py-3 flex items-center justify-center rounded-xl border border-stone-200/90 bg-white text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900">
+                                Kembali ke Status Pesanan
+                            </a>
+                        </div>
                     </form>
                     {% endif %}
                 </div>
+
             </div>
         </div>
-    </div>
+    </main>
 </body>
 </html>

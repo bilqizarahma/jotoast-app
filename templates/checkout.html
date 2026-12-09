@@ -1,169 +1,349 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout - Jotoast</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
-</head>
-<body class="checkout-page font-sans flex justify-center min-h-screen">
-    <div class="checkout-shell w-full min-h-screen relative">
 
-        <div class="checkout-header px-6 py-6 flex items-center gap-4">
-            <h1 class="text-white text-2xl font-bold tracking-tight">Keranjang</h1>
+    <style>
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.jotoast-checkout-page {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #faf8f5;
+            color: #1c1917;
+            overflow-x: hidden;
+        }
+
+        @keyframes smoothFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-page-enter {
+            animation: smoothFadeUp 0.55s var(--ease-smooth) forwards;
+        }
+
+        .animate-section {
+            opacity: 0;
+            animation: smoothFadeUp 0.6s var(--ease-smooth) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.06s; }
+        .delay-2 { animation-delay: 0.14s; }
+        .delay-3 { animation-delay: 0.22s; }
+
+        .option-card {
+            transition: transform 0.25s var(--ease-smooth), border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .option-card:hover {
+            border-color: rgba(245, 184, 65, 0.8);
+            background-color: #fffdf9;
+        }
+
+        .radio-dot {
+            transition: all 0.22s var(--ease-smooth);
+        }
+
+        input[type="radio"]:checked + .option-card .radio-dot {
+            border-color: #1c1917;
+            background-color: #f5b841;
+            box-shadow: inset 0 0 0 3px #ffffff;
+        }
+
+        .btn-submit-glow {
+            background-color: #1c1917;
+            color: #f5b841;
+            transition: transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), background-color 0.25s ease, color 0.25s ease;
+        }
+
+        .btn-submit-glow:hover {
+            background-color: #f5b841;
+            color: #1c1917;
+            transform: translateY(-2px);
+            box-shadow: 0 14px 28px -8px rgba(245, 184, 65, 0.55);
+        }
+
+        .btn-submit-glow:active {
+            transform: scale(0.985);
+        }
+    </style>
+</head>
+<body class="jotoast-checkout-page flex flex-col min-h-screen selection:bg-[#f5b841] selection:text-[#1c1917]">
+
+    <!-- Sticky Glass Navbar (Disamakan dengan menu_online.html) -->
+    <header class="sticky top-0 z-40 w-full bg-[#1c1917]/95 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-10 py-3 sm:py-3.5 flex justify-between items-center gap-3">
+            <a href="{{ url_for('home') }}" class="min-w-0 focus:outline-none group">
+                <span class="block text-[#f5b841] text-xl sm:text-2xl font-extrabold tracking-tight leading-none group-hover:opacity-90 transition-opacity">
+                    Jotoast
+                </span>
+                <span class="block text-stone-300 text-[11px] sm:text-xs mt-1 leading-tight">
+                    Keranjang &amp; Checkout
+                </span>
+            </a>
+        </div>
+    </header>
+
+    <main class="animate-page-enter flex-1 max-w-xl sm:max-w-2xl lg:max-w-4xl xl:max-w-5xl w-full mx-auto px-4 sm:px-8 lg:px-10 pt-5 pb-14 sm:py-9">
+
+        <!-- Breadcrumb & Heading -->
+        <div class="mb-6 sm:mb-7">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-stone-500 mb-3">
+                <a href="{{ url_for('home') }}" class="hover:text-amber-700 transition-colors inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Beranda</span>
+                </a>
+                <span class="text-stone-300 select-none">/</span>
+                <a href="{{ url_for('menu_online') }}" class="hover:text-amber-700 transition-colors">Daftar Menu</a>
+                <span class="text-stone-300 select-none">/</span>
+                <span class="text-stone-900 font-bold">Keranjang</span>
+            </nav>
+
+            <div class="flex items-end justify-between gap-3">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight">Keranjang &amp; Checkout</h1>
+                    <p class="text-stone-500 text-xs sm:text-sm lg:text-base mt-1">Periksa kembali pesananmu sebelum membuat pesanan.</p>
+                </div>
+                {% if items %}
+                <a href="{{ url_for('menu_online') }}"
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#fff8e6] border border-stone-200/90 hover:border-[#f5b841] text-xs sm:text-sm font-extrabold text-amber-700 shadow-sm transition-all active:scale-95">
+                    <span>+ Tambah Menu</span>
+                </a>
+                {% endif %}
+            </div>
         </div>
 
-        <div class="page-container space-y-6">
-
+        <div class="space-y-5 lg:space-y-6">
             {% include '_notifications.html' %}
 
             {% if items %}
-            <div class="checkout-grid checkout-grid--checkout">
-                <!-- Daftar item -->
-                <div class="checkout-items-column">
-                    <a href="{{ url_for('menu_online') }}" class="btn-back btn-back--light">&larr; Lihat Menu</a>
-                    <div class="checkout-card bg-white rounded-2xl shadow-sm divide-y divide-gray-100">
-                        {% for item in items %}
-                        <div class="p-4">
-                            <div class="flex justify-between items-start gap-3">
-                                <div>
-                                    <p class="font-bold text-gray-900">{{ item.produk.nama }}</p>
-                                    {% if item.varian %}
-                                    <p class="text-sm font-semibold text-[#b57a14]">Varian: {{ item.varian.nama }}</p>
-                                    {% endif %}
-                                    <p class="text-sm text-gray-500">{{ item.harga_satuan|rupiah }} / porsi</p>
-                                </div>
-                                <form action="{{ url_for('hapus_keranjang', kunci=item.kunci) }}" method="POST">
-                                    <button type="submit" class="text-xs text-red-600 font-semibold hover:underline">Hapus</button>
-                                </form>
-                            </div>
-
-                            <div class="flex justify-between items-center mt-3">
-                                <div class="flex items-center gap-3">
-                                    <form action="{{ url_for('kurang_keranjang', kunci=item.kunci) }}" method="POST">
-                                        <button type="submit" class="w-10 h-10 rounded-lg bg-[#f4f3f0] border border-gray-300 font-bold hover:bg-gray-200">&minus;</button>
-                                    </form>
-                                    <span class="font-bold w-5 text-center">{{ item.jumlah }}</span>
-                                    <form action="{{ url_for('tambah_keranjang', produk_id=item.produk.id) }}" method="POST">
-                                        <input type="hidden" name="varian_id" value="{{ item.varian.id if item.varian else 0 }}">
-                                        <input type="hidden" name="jumlah" value="1">
-                                        <button type="submit" class="w-10 h-10 rounded-lg bg-[#f4f3f0] border border-gray-300 font-bold hover:bg-gray-200">+</button>
-                                    </form>
-                                </div>
-                                <p class="font-bold text-gray-900">{{ item.subtotal|rupiah }}</p>
-                            </div>
-                        </div>
-                        {% endfor %}
-
-                        <div class="p-4 flex justify-between items-center bg-gray-50 rounded-b-xl">
-                            <span class="font-semibold text-gray-700">Total</span>
-                            <span class="text-xl font-extrabold text-gray-900">{{ total|rupiah }}</span>
-                        </div>
+            <!-- Bagian 1: Rincian Pesanan (Susun ke Bawah) -->
+            <section class="animate-section delay-1 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden">
+                <div class="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 border-b border-stone-100 flex items-center justify-between bg-[#fcfbf9]">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#1c1917] text-[#f5b841] text-xs sm:text-sm font-extrabold grid place-items-center">1</span>
+                        <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-stone-800">Rincian Pesanan</h2>
                     </div>
+                    <span class="inline-flex items-center px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+                        {{ items|length }} item
+                    </span>
                 </div>
 
-                <!-- Form checkout -->
-                <form action="{{ url_for('checkout') }}" method="POST" class="checkout-card checkout-sticky p-5 sm:p-6 rounded-2xl space-y-5">
+                <div class="divide-y divide-stone-100">
+                    {% for item in items %}
+                    <div class="p-4 sm:px-6 sm:py-4 lg:px-8 lg:py-5 hover:bg-[#fdfcfa] transition-colors duration-200">
+                        <div class="flex justify-between items-start gap-3">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-stone-900 text-sm sm:text-base lg:text-lg leading-snug">{{ item.produk.nama }}</p>
+                                <div class="flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="text-xs sm:text-sm text-stone-500 font-medium">{{ item.harga_satuan|rupiah }} / porsi</span>
+                                    {% if item.varian %}
+                                    <span class="inline-block px-2.5 py-0.5 rounded-md bg-[#fff8e6] border border-[#f3d28a]/80 text-[11px] sm:text-xs font-bold text-amber-800">
+                                        {{ item.varian.nama }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
 
-                    <!-- Data pemesan -->
+                            <form action="{{ url_for('hapus_keranjang', kunci=item.kunci) }}" method="POST" class="shrink-0">
+                                <button type="submit"
+                                        title="Hapus item"
+                                        aria-label="Hapus {{ item.produk.nama }}"
+                                        class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl text-stone-400 hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-200/70 transition-all active:scale-90 grid place-items-center">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </form>
+                        </div>
+
+                        <div class="flex justify-between items-center mt-3 sm:mt-3.5">
+                            <div class="inline-flex items-center gap-2 bg-[#faf8f5] p-1 rounded-xl border border-stone-200/80">
+                                <form action="{{ url_for('kurang_keranjang', kunci=item.kunci) }}" method="POST">
+                                    <button type="submit"
+                                            aria-label="Kurangi jumlah"
+                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-stone-200 font-extrabold text-stone-800 hover:bg-stone-100 active:scale-90 transition-all grid place-items-center text-sm">&minus;</button>
+                                </form>
+                                <span class="font-extrabold text-stone-900 text-xs sm:text-sm w-6 sm:w-7 text-center">{{ item.jumlah }}</span>
+                                <form action="{{ url_for('tambah_keranjang', produk_id=item.produk.id) }}" method="POST">
+                                    <input type="hidden" name="varian_id" value="{{ item.varian.id if item.varian else 0 }}">
+                                    <input type="hidden" name="jumlah" value="1">
+                                    <button type="submit"
+                                            aria-label="Tambah jumlah"
+                                            class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white border border-stone-200 font-extrabold text-stone-800 hover:bg-[#f5b841] hover:border-[#f5b841] active:scale-90 transition-all grid place-items-center text-sm">+</button>
+                                </form>
+                            </div>
+                            <p class="font-extrabold text-stone-900 text-sm sm:text-base lg:text-lg">{{ item.subtotal|rupiah }}</p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Bar Subtotal Ramping & Ringan -->
+                <div class="px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 bg-[#faf8f5] border-t border-stone-200/80 flex items-center justify-between gap-3">
                     <div>
-                        <label for="nama_pemesan" class="block text-gray-800 font-semibold mb-2">Nama Pemesan</label>
+                        <span class="text-xs sm:text-sm font-extrabold text-stone-800 block">Subtotal Menu</span>
+                        <span class="text-[11px] sm:text-xs text-stone-500">Belum termasuk ongkir (jika diantar)</span>
+                    </div>
+                    <span class="text-base sm:text-lg lg:text-xl font-extrabold text-stone-900">{{ total|rupiah }}</span>
+                </div>
+            </section>
+
+            <!-- Bagian 2: Form Checkout (Tersusun ke Bawah) -->
+            <form action="{{ url_for('checkout') }}" method="POST" class="space-y-5 lg:space-y-6">
+
+                <!-- Kartu Data Pemesan & Jenis Pesanan -->
+                <div class="animate-section delay-2 bg-white p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm space-y-5">
+                    <div class="flex items-center gap-2.5 pb-3 border-b border-stone-100">
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#1c1917] text-[#f5b841] text-xs sm:text-sm font-extrabold grid place-items-center">2</span>
+                        <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-stone-800">Detail Pemesan</h2>
+                    </div>
+
+                    <div>
+                        <label for="nama_pemesan" class="block text-stone-900 font-bold text-xs sm:text-sm mb-1.5">Nama Pemesan</label>
                         <input type="text" id="nama_pemesan" name="nama_pemesan" required maxlength="100"
                                placeholder="Tuliskan nama Anda"
-                               class="w-full p-4 border border-gray-300 rounded-xl focus:border-[#f5b841]">
-                        <p class="text-xs text-gray-500 mt-2">Nama ini akan disebut saat kamu mengambil pesanan di outlet.</p>
+                               class="w-full px-4 py-3 border border-stone-300 rounded-xl bg-[#faf8f5] focus:bg-white text-stone-900 font-medium text-sm sm:text-base focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all">
+                        <p class="text-[11px] sm:text-xs text-stone-500 mt-1.5">Nama ini akan disebut saat kamu mengambil pesanan di outlet.</p>
                     </div>
 
                     {% if pengiriman_aktif %}
-                    <!-- Jenis pesanan -->
-                    <div>
-                        <span class="block text-gray-800 font-semibold mb-2">Jenis Pesanan</span>
-                        <div class="space-y-3">
+                    <div class="pt-4 border-t border-stone-100">
+                        <span class="block text-stone-900 font-bold text-xs sm:text-sm mb-2.5">Jenis Pesanan</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label class="block cursor-pointer">
                                 <input type="radio" name="jenis_pesanan" value="Ambil" class="peer sr-only" checked>
-                                <div class="p-4 rounded-xl border border-gray-300 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/40">
-                                    <p class="font-bold text-gray-900">Ambil di Outlet</p>
-                                    <p class="text-sm text-gray-500">Tanpa ongkos kirim.</p>
+                                <div class="option-card h-full p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/35">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-extrabold text-stone-900 text-sm sm:text-base">Ambil di Outlet</span>
+                                        <span class="radio-dot w-4 h-4 rounded-full border-2 border-stone-300 shrink-0"></span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-stone-500 mt-1">Gratis, tanpa ongkos kirim.</p>
                                 </div>
                             </label>
                             <label class="block cursor-pointer">
                                 <input type="radio" name="jenis_pesanan" value="Antar" class="peer sr-only">
-                                <div class="p-4 rounded-xl border border-gray-300 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/40">
-                                    <p class="font-bold text-gray-900">Antar ke Alamat</p>
-                                    <p class="text-sm text-gray-500">Ongkos kirim dihitung otomatis. Pembayaran harus non-tunai.</p>
+                                <div class="option-card h-full p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/35">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-extrabold text-stone-900 text-sm sm:text-base">Antar ke Alamat</span>
+                                        <span class="radio-dot w-4 h-4 rounded-full border-2 border-stone-300 shrink-0"></span>
+                                    </div>
+                                    <p class="text-xs sm:text-sm text-stone-500 mt-1">Ongkir otomatis. Khusus non-tunai.</p>
                                 </div>
                             </label>
                         </div>
 
-                        <div id="blok-antar" class="hidden space-y-4 mt-4">
+                        <div id="blok-antar" class="hidden space-y-4 mt-4 pt-4 border-t border-dashed border-stone-200">
                             <div>
-                                <label for="alamat_kirim" class="block text-gray-800 font-semibold mb-2">Alamat Lengkap</label>
-                                <textarea id="alamat_kirim" name="alamat_kirim" rows="3" maxlength="300"
+                                <label for="alamat_kirim" class="block text-stone-800 font-bold text-xs sm:text-sm mb-1.5">Alamat Lengkap</label>
+                                <textarea id="alamat_kirim" name="alamat_kirim" rows="2" maxlength="300"
                                           placeholder="Jalan, nomor rumah, RT/RW, kelurahan, kecamatan"
-                                          class="w-full p-4 border border-gray-300 rounded-xl focus:border-[#f5b841]"></textarea>
+                                          class="w-full px-4 py-3 border border-stone-300 rounded-xl bg-[#faf8f5] focus:bg-white text-sm text-stone-900 focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all"></textarea>
                             </div>
-                            <div>
-                                <label for="kode_pos" class="block text-gray-800 font-semibold mb-2">Kode Pos Tujuan</label>
+                            <div class="max-w-md">
+                                <label for="kode_pos" class="block text-stone-800 font-bold text-xs sm:text-sm mb-1.5">Kode Pos Tujuan</label>
                                 <div class="flex gap-2">
                                     <input type="text" id="kode_pos" name="kode_pos" inputmode="numeric" maxlength="5"
                                            placeholder="Contoh: 60111"
-                                           class="flex-1 min-w-0 p-4 border border-gray-300 rounded-xl focus:border-[#f5b841]">
+                                           class="flex-1 min-w-0 px-4 py-2.5 border border-stone-300 rounded-xl bg-[#faf8f5] focus:bg-white text-sm font-semibold text-stone-900 focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all">
                                     <button type="button" id="cek-ongkir"
-                                            class="px-4 rounded-xl border border-gray-300 bg-white font-bold text-gray-800 hover:bg-gray-50">Cek Ongkir</button>
+                                            class="shrink-0 px-4 py-2.5 rounded-xl bg-[#1c1917] hover:bg-stone-800 text-[#f5b841] text-xs sm:text-sm font-extrabold transition-all active:scale-95 disabled:opacity-50">
+                                        Cek Ongkir
+                                    </button>
                                 </div>
-                                <p id="info-ongkir" class="text-xs text-gray-500 mt-2">Masukkan kode pos lalu tekan Cek Ongkir.</p>
+                                <p id="info-ongkir" class="text-xs text-stone-500 mt-1.5">Masukkan kode pos lalu tekan Cek Ongkir.</p>
                             </div>
-                            <div id="daftar-kurir" class="max-h-80 space-y-3 overflow-y-auto pr-1"></div>
-                            <div id="ringkasan-antar" class="hidden rounded-xl bg-gray-50 p-4 text-sm text-gray-700 space-y-1">
-                                <div class="flex justify-between"><span>Ongkos kirim</span><strong id="nilai-ongkir"></strong></div>
-                                <div class="flex justify-between text-base"><span class="font-semibold">Total bayar</span><strong id="nilai-total" class="text-gray-900"></strong></div>
+                            <div id="daftar-kurir" class="max-h-64 space-y-2 overflow-y-auto pr-1"></div>
+                            <div id="ringkasan-antar" class="hidden rounded-2xl bg-[#faf8f5] border border-stone-200/80 p-3.5 sm:p-4 text-xs sm:text-sm text-stone-700 space-y-1.5">
+                                <div class="flex justify-between"><span>Ongkos kirim</span><strong id="nilai-ongkir" class="text-stone-900"></strong></div>
+                                <div class="flex justify-between items-center pt-2 border-t border-stone-200/80 text-sm sm:text-base">
+                                    <span class="font-extrabold text-stone-900">Total bayar</span>
+                                    <strong id="nilai-total" class="text-amber-700 font-extrabold"></strong>
+                                </div>
                             </div>
                         </div>
                     </div>
                     {% endif %}
+                </div>
 
-                    <!-- Metode pembayaran -->
-                    <div>
-                        <span class="block text-gray-800 font-semibold mb-2">Metode Pembayaran</span>
-                        <div class="space-y-3">
-                            <label class="block cursor-pointer">
-                                <input type="radio" name="metode_bayar" value="Tunai" class="peer sr-only" required checked>
-                                <div class="p-4 rounded-xl border border-gray-300 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/40">
-                                    <p class="font-bold text-gray-900">Tunai</p>
-                                    <p class="text-sm text-gray-500">Pesanan langsung diproses. Bayar tunai saat mengambil pesanan di outlet.</p>
-                                </div>
-                            </label>
-                            <label class="block cursor-pointer">
-                                <input type="radio" name="metode_bayar" value="QRIS" class="peer sr-only">
-                                <div class="p-4 rounded-xl border border-gray-300 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/40">
-                                    <p class="font-bold text-gray-900">Non-tunai (QRIS)</p>
-                                    <p class="text-sm text-gray-500">Lanjutkan pembayaran melalui QR setelah checkout.</p>
-                                </div>
-                            </label>
-                            {% if midtrans_aktif %}
-                            <label class="block cursor-pointer">
-                                <input type="radio" name="metode_bayar" value="Midtrans" class="peer sr-only">
-                                <div class="p-4 rounded-xl border border-gray-300 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/40">
-                                    <p class="font-bold text-gray-900">Transfer (TF)</p>
-                                    <p class="text-sm text-gray-500">Transfer bank / virtual account, e-wallet, QRIS, atau kartu. Mode sandbox.</p>
-                                </div>
-                            </label>
-                            {% endif %}
-                        </div>
+                <!-- Kartu Metode Pembayaran -->
+                <div class="animate-section delay-3 bg-white p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm space-y-4">
+                    <div class="flex items-center gap-2.5 pb-3 border-b border-stone-100">
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#1c1917] text-[#f5b841] text-xs sm:text-sm font-extrabold grid place-items-center">{{ '3' if pengiriman_aktif else '3' }}</span>
+                        <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-stone-800">Metode Pembayaran</h2>
                     </div>
 
-                    <button type="submit" class="checkout-submit w-full mt-2 text-gray-900 px-6 py-4 rounded-xl font-bold shadow-lg transition text-lg">Buat Pesanan</button>
-                </form>
-            </div>
-            {% else %}
-                <div class="checkout-card bg-white rounded-2xl shadow-sm p-8 text-center">
-                    <p class="text-gray-700 font-semibold">Keranjang kamu masih kosong.</p>
-                    <a href="{{ url_for('menu_online') }}" class="inline-block mt-4 bg-[#1a1714] text-white px-6 py-3 rounded-xl font-bold hover:bg-black transition">Lihat Menu</a>
+                    <div class="space-y-2.5">
+                        <label class="block cursor-pointer transition-opacity duration-200">
+                            <input type="radio" name="metode_bayar" value="Tunai" class="peer sr-only" required checked>
+                            <div class="option-card p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/35">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="font-extrabold text-stone-900 text-sm sm:text-base">Tunai</p>
+                                    <span class="radio-dot w-4 h-4 rounded-full border-2 border-stone-300 shrink-0"></span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-stone-500 mt-1 leading-relaxed">Pesanan langsung diproses. Bayar tunai saat mengambil pesanan di outlet.</p>
+                            </div>
+                        </label>
+                        <label class="block cursor-pointer transition-opacity duration-200">
+                            <input type="radio" name="metode_bayar" value="QRIS" class="peer sr-only">
+                            <div class="option-card p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/35">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="font-extrabold text-stone-900 text-sm sm:text-base">Non-tunai (QRIS)</p>
+                                    <span class="radio-dot w-4 h-4 rounded-full border-2 border-stone-300 shrink-0"></span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-stone-500 mt-1 leading-relaxed">Lanjutkan pembayaran melalui QR setelah checkout.</p>
+                            </div>
+                        </label>
+                        {% if midtrans_aktif %}
+                        <label class="block cursor-pointer transition-opacity duration-200">
+                            <input type="radio" name="metode_bayar" value="Midtrans" class="peer sr-only">
+                            <div class="option-card p-3.5 sm:p-4 rounded-2xl border border-stone-200/90 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/35">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="font-extrabold text-stone-900 text-sm sm:text-base">Transfer (TF)</p>
+                                    <span class="radio-dot w-4 h-4 rounded-full border-2 border-stone-300 shrink-0"></span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-stone-500 mt-1 leading-relaxed">Transfer bank / virtual account, e-wallet, QRIS, atau kartu. Mode sandbox.</p>
+                            </div>
+                        </label>
+                        {% endif %}
+                    </div>
                 </div>
+
+                <!-- Tombol Buat Pesanan -->
+                <button type="submit" class="btn-submit-glow w-full px-6 py-4 rounded-2xl font-extrabold shadow-md text-sm sm:text-base flex items-center justify-center gap-2">
+                    <span>Buat Pesanan</span>
+                    <span>&rarr;</span>
+                </button>
+            </form>
+            {% else %}
+            <div class="animate-section delay-1 bg-white rounded-3xl border border-stone-200/80 shadow-sm p-8 sm:p-12 text-center">
+                <div class="w-14 h-14 rounded-2xl bg-[#fff8e6] border border-[#f3d28a] text-2xl grid place-items-center mx-auto mb-4">
+                    &#128722;
+                </div>
+                <h2 class="text-lg font-extrabold text-stone-900">Keranjang kamu masih kosong</h2>
+                <p class="text-xs sm:text-sm text-stone-500 mt-1">Yuk pilih ricebowl, toast, atau kopi favoritmu terlebih dahulu.</p>
+                <a href="{{ url_for('menu_online') }}"
+                   class="btn-submit-glow inline-flex items-center justify-center gap-2 mt-6 px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm">
+                    <span>Lihat Menu</span>
+                    <span>&rarr;</span>
+                </a>
+            </div>
             {% endif %}
         </div>
-    </div>
+    </main>
 
     {% if pengiriman_aktif and items %}
     <script>
@@ -183,7 +363,7 @@
             const tunai = document.querySelector('input[name="metode_bayar"][value="Tunai"]');
             const form = blokAntar.closest('form');
             const urlOngkir = "{{ url_for('cek_ongkir') }}";
-            const kartu = "p-4 rounded-xl border border-gray-300 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/40";
+            const kartu = "option-card p-3.5 rounded-2xl border border-stone-200/90 bg-white peer-checked:border-[#f5b841] peer-checked:bg-[#fff8e6] peer-checked:ring-2 peer-checked:ring-[#f5b841]/35";
 
             const antar = () => document.querySelector('input[name="jenis_pesanan"]:checked').value === 'Antar';
 
@@ -231,18 +411,23 @@
 
                     const kiri = document.createElement('div');
                     const nama = document.createElement('p');
-                    nama.className = 'font-bold text-gray-900';
+                    nama.className = 'font-extrabold text-stone-900 text-sm';
                     nama.textContent = o.nama;
                     const estimasi = document.createElement('p');
-                    estimasi.className = 'text-sm text-gray-500';
+                    estimasi.className = 'text-xs text-stone-500 mt-0.5';
                     estimasi.textContent = o.estimasi ? 'Estimasi ' + o.estimasi.replace(/days?/, 'hari') : 'Estimasi sesuai kurir';
                     kiri.append(nama, estimasi);
 
+                    const kanan = document.createElement('div');
+                    kanan.className = 'flex items-center gap-2.5 shrink-0';
                     const harga = document.createElement('strong');
-                    harga.className = 'text-gray-900 whitespace-nowrap';
+                    harga.className = 'text-stone-900 font-extrabold text-sm whitespace-nowrap';
                     harga.textContent = rupiah(o.harga);
+                    const dot = document.createElement('span');
+                    dot.className = 'radio-dot w-4 h-4 rounded-full border-2 border-stone-300 shrink-0';
+                    kanan.append(harga, dot);
 
-                    isi.append(kiri, harga);
+                    isi.append(kiri, kanan);
                     label.append(radio, isi);
                     daftar.append(label);
                 });

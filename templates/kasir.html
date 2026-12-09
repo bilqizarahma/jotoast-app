@@ -1,349 +1,495 @@
-
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Transaksi Kasir - Jotoast</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
+
+    <style>
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.jotoast-cashier-pos {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #faf8f5;
+            color: #1c1917;
+            overflow-x: hidden;
+        }
+
+        /* Paksa 4 kategori sejajar 1 baris di HP dan 2 card produk berdampingan */
+        @media (max-width: 639px) {
+            body.jotoast-cashier-pos .cashier-category-filters {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 6px;
+                width: 100%;
+            }
+
+            body.jotoast-cashier-pos .cashier-category-filters .filter-btn {
+                width: 100%;
+                padding: 8px 4px;
+                font-size: 11px;
+                line-height: 1.2;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            body.jotoast-cashier-pos .cashier-product-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 12px;
+            }
+        }
+
+        @keyframes smoothFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes cartRowEnter {
+            from {
+                opacity: 0;
+                transform: translateY(8px) scale(0.985);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .anim-enter {
+            animation: smoothFadeUp 0.55s var(--ease-smooth) forwards;
+        }
+
+        .cart-row-anim {
+            animation: cartRowEnter 0.28s var(--ease-smooth) forwards;
+        }
+
+        .menu-tile {
+            transition: transform 0.28s var(--ease-smooth), box-shadow 0.28s var(--ease-smooth), border-color 0.22s ease;
+        }
+
+        .menu-tile:not(:disabled):hover {
+            transform: translateY(-3px);
+            border-color: #f5b841;
+            box-shadow: 0 14px 26px -12px rgba(28, 25, 23, 0.14);
+        }
+
+        .menu-tile:not(:disabled):active {
+            transform: scale(0.985);
+        }
+
+        .menu-tile img {
+            transition: transform 0.45s var(--ease-smooth);
+        }
+
+        .menu-tile:not(:disabled):hover img {
+            transform: scale(1.04);
+        }
+
+        .pill-smooth {
+            transition: transform 0.22s var(--ease-smooth), background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .pill-smooth:active {
+            transform: scale(0.96);
+        }
+
+        .btn-submit-pos {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1c1917 0%, #2e2925 100%);
+            transition: transform 0.28s var(--ease-smooth), box-shadow 0.28s var(--ease-smooth), filter 0.2s ease;
+        }
+
+        .btn-submit-pos::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 25%, rgba(245, 184, 65, 0.26) 50%, transparent 75%);
+            transform: translateX(-120%);
+            transition: transform 0.7s var(--ease-smooth);
+        }
+
+        .btn-submit-pos:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1.5px);
+            box-shadow: 0 14px 26px -10px rgba(28, 25, 23, 0.45);
+        }
+
+        .btn-submit-pos:hover::after {
+            transform: translateX(120%);
+        }
+
+        .btn-submit-pos:active {
+            transform: scale(0.985);
+        }
+    </style>
 </head>
 
-<body class="cashier-page font-sans min-h-screen">
+<body class="jotoast-cashier-pos flex flex-col min-h-screen lg:h-screen lg:overflow-hidden selection:bg-[#f5b841] selection:text-[#1c1917]">
 
-<div class="flex flex-col lg:flex-row min-h-screen">
-
-    <!-- BAGIAN KIRI: DAFTAR PRODUK -->
-    <main class="cashier-main flex-1 p-6 lg:p-10 overflow-y-auto">
-        <a href="{{ url_for('home') }}" class="btn-back btn-back--light">&larr; Beranda</a>
-
-        <div class="mb-8">
-            <h1 class="cashier-title text-3xl font-extrabold text-gray-900">
-                Transaksi Kasir
-            </h1>
-            <p class="text-gray-500 mt-2">
-                Pilih produk untuk membuat transaksi baru.
-            </p>
+    <!-- Sticky Glass Navbar (Disamakan dengan menu_online.html) -->
+    <header class="sticky top-0 z-40 w-full shrink-0 bg-[#1c1917]/95 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-10 py-3 sm:py-3.5 flex justify-between items-center gap-3">
+            <a href="{{ url_for('home') }}" class="min-w-0 focus:outline-none group">
+                <span class="block text-[#f5b841] text-xl sm:text-2xl font-extrabold tracking-tight leading-none group-hover:opacity-90 transition-opacity">
+                    Jotoast
+                </span>
+                <span class="block text-stone-300 text-[11px] sm:text-xs mt-1 leading-tight">
+                    Transaksi Kasir
+                </span>
+            </a>>
         </div>
+    </header>
 
-        {% include '_notifications.html' %}
+    <!-- Workspace Utama: Di laptop (lg) menu scroll sendiri, panel Pesanan Saat Ini terkunci di kanan -->
+    <div class="anim-enter flex-1 min-h-0 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-3.5 sm:px-8 lg:px-10 pt-5 pb-10 lg:py-6 gap-6 lg:gap-7">
 
-        <!-- FILTER KATEGORI -->
-        <div class="cashier-toolbar mb-8">
-            <div class="cashier-category-filters" role="group" aria-label="Filter menu berdasarkan kategori">
-                <button type="button"
-                    data-kategori="semua"
-                    onclick="filterProduk(this.dataset.kategori, this)"
-                    class="filter-btn px-5 py-3 rounded-xl bg-[#f5b841] font-bold">
-                    Semua
-                </button>
+        <!-- BAGIAN KIRI: DAFTAR PRODUK (SCROLLABLE DI DESKTOP) -->
+        <main class="cashier-main flex-1 min-w-0 lg:h-full lg:overflow-y-auto lg:pr-2 pb-4">
 
-                {% for kat in kategori %}
-                <button type="button"
-                    data-kategori="{{ kat.nama|lower|e }}"
-                    onclick="filterProduk(this.dataset.kategori, this)"
-                    class="filter-btn px-5 py-3 rounded-xl bg-white text-gray-700 font-semibold hover:bg-gray-50">
-                    {{ kat.nama }}
-                </button>
-                {% endfor %}
-            </div>
+            <!-- Breadcrumb & Heading -->
+            <div class="mb-4 sm:mb-6">
+                <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-stone-500 mb-2">
+                    <a href="{{ url_for('home') }}" class="hover:text-amber-700 transition-colors inline-flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        <span>Beranda</span>
+                    </a>
+                    <span class="text-stone-300 select-none">/</span>
+                    <span class="text-stone-900 font-bold">Transaksi Kasir</span>
+                </nav>
 
-            <div class="cashier-quick-links">
-                <a href="{{ url_for('riwayat_transaksi') }}"
-                    class="cashier-quick-link px-5 py-3 rounded-xl bg-white border border-gray-200 font-bold hover:bg-gray-50">
-                    Riwayat Transaksi
-                </a>
-                <a href="{{ url_for('pesanan_online') }}"
-                    class="cashier-quick-link px-5 py-3 rounded-xl bg-white border border-gray-200 font-bold hover:bg-gray-50">
-                    Pesanan Online
-                </a>
-            </div>
-        </div>
-
-        <!-- DAFTAR PRODUK -->
-        <div class="cashier-product-grid grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-
-            {% for item in produk %}
-                    {% set tersedia = item.stok > 0 and item.status_ready %}
-
-                    <button type="button"
-                        class="produk-card cashier-card text-left bg-white p-5 rounded-2xl shadow-sm transition border border-transparent {% if tersedia %}hover:border-[#f5b841]{% else %}cashier-card--unavailable{% endif %}"
-                        data-id="{{ item.id }}"
-                        data-nama="{{ item.nama|e }}"
-                        data-harga="{{ item.harga }}"
-                        data-kategori="{{ item.kategori_rel.nama|lower|e }}"
-                        data-stok="{{ item.stok }}"
-                        {% if tersedia %}onclick="tambahProduk(this)"{% else %}disabled aria-label="{{ item.nama }} - menu habis"{% endif %}>
-
-                        <!-- GAMBAR PRODUK -->
-                        <div class="cashier-product-image w-full h-40 bg-[#efede8] rounded-xl mb-4 overflow-hidden relative">
-
-                            {% if item.gambar %}
-                                <img
-                                    src="{{ item.gambar|gambar_produk(item.nama) }}"
-                                    alt="{{ item.nama }}"
-                                    class="w-full h-full object-cover">
-
-                            {% elif item.nama == 'Ricebowl Ayam Geprek' %}
-                                <img
-                                    src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRt49-WPr4cfaQ0wmF79f9XeFZ3LsQZF8N_To74ZqDimA&s=10"
-                                    alt="Ricebowl Ayam Geprek"
-                                    class="w-full h-full object-cover">
-
-                            {% elif item.nama == 'Ricebowl Sapi Lada Hitam' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBpZVZp8kvcr0-mE5GjMRn6t7iSCRBNMmBSWuGkxUAvg&s=10"
-                                    alt="Ricebowl Sapi Lada Hitam"
-                                    class="w-full h-full object-cover">
-                            
-                            {% elif item.nama == 'Ricebowl Sambal Matah' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSl3kU52Ipt-pszy3YqSM3JV8Fy-ztfOZczvpR-9QuemA&s=10"
-                                    alt="Ricebowl Sambal Mata"
-                                    class="w-full h-full object-cover">
-
-                            {% elif item.nama == 'Tost Coklat Keju' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrakDfR2Hphw55iVvLJbshl1TEO4dy_gMV19xoYeleCyoIAoXTqSbimhk&s=10"
-                                    alt="Tost Coklat Keju"
-                                    class="w-full h-full object-cover">
-                            
-                            {% elif item.nama == 'Tost Telur Smoked Beef' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwiekxxzXk4JAKU4PC9XDjV1KfJlWi9S_SLX2rc3TYtQ&s=10"
-                                    alt="Tost Telur Smoked Beef"
-                                    class="w-full h-full object-cover">
-
-                            {% elif item.nama == 'Tost Selai Kacang' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5Cnq299qkQCYeX7zfsdOvFpD-e0JyPir95D2S-f1HLQ&s=10"
-                                    alt="Tost Selai Kacang"
-                                    class="w-full h-full object-cover">
-                            
-                            {% elif item.nama == 'Kopi Susu Gula Aren' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQwZGr8NNibHhVGX5qFF-jV4hmACCOgBE4SEKZSLK0fqA&s=10"
-                                    alt="Kopi Susu Gula Aren"
-                                    class="w-full h-full object-cover">
-                            
-                            {% elif item.nama == 'Kopi Americano' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQsqI90JZHYgc6TLGtybNB5Z5cwcBqiqZ2hdB6oMKC3KQ&s=10"
-                                    alt="Kopi Americano"
-                                    class="w-full h-full object-cover">
-                            
-                            {% elif item.nama == 'Es Matcha Latte' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPonM0hn0Sp4B91LmYcjj5zKkVftTp5HmU8UpwKm-zWg&s=10"
-                                    alt="Es Matcha Latte"
-                                    class="w-full h-full object-cover">
-                            
-                            {% elif item.nama == 'Ricebowl chicken with egg' %}
-                                <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3pYcbJ96o0qUdu0xNVobB5viBgFKCd8C2NwWur1hWsQ&s=10"
-                                    alt="Ricebowl chicken with egg"
-                                    class="w-full h-full object-cover">
-
-                            {% else %}
-
-                                <div class="w-full h-full flex items-center justify-center text-5xl">
-                                    🍞
-                                </div>
-
-                            {% endif %}
-
-                            {% if not tersedia %}
-                            <span class="absolute top-3 right-3 rounded-full bg-gray-900/80 px-3 py-1 text-xs font-bold text-white">
-                                Habis
-                            </span>
-                            {% endif %}
-
-                        </div>
-
-                        <!-- INFORMASI PRODUK -->
-                        <h3 class="font-bold text-gray-900 text-lg">
-                            {{ item.nama }}
-                        </h3>
-
-                        <p class="text-gray-500 mt-1">
-                            {{ item.harga|rupiah }}
-                        </p>
-
-                        <p class="text-xs text-gray-400 mt-2">
-                            Stok: {{ item.stok }}
-                        </p>
-
-                        {% if tersedia %}
-                            <p class="text-xs text-[#b47b17] font-semibold mt-3">
-                                + Tambahkan ke keranjang
-                            </p>
-                        {% else %}
-                            <p class="text-xs text-red-600 font-semibold mt-3">
-                                Menu habis
-                            </p>
-                        {% endif %}
-
-                    </button>
-            {% else %}
-                <div class="col-span-full text-center bg-white rounded-2xl p-10">
-                    <div class="text-5xl mb-3">🍞</div>
-                    <p class="text-gray-500 font-semibold">
-                    Belum ada menu yang terdaftar.
+                <div>
+                    <h1 class="cashier-title text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight">
+                        Transaksi Kasir
+                    </h1>
+                    <p class="text-stone-500 text-xs sm:text-sm lg:text-base mt-1">
+                        Pilih produk untuk membuat transaksi baru.
                     </p>
                 </div>
-            {% endfor %}
-
-        </div>
-
-    </main>
-
-
-    <!-- BAGIAN KANAN: KERANJANG -->
-    <aside class="cashier-sidebar w-full lg:w-[420px] bg-white border-t lg:border-t-0 lg:border-l border-gray-200 flex flex-col shadow-xl">
-
-        <div class="p-6 flex-1 overflow-y-auto">
-
-            <div class="flex justify-between items-center mb-6">
-
-                <h2 class="text-2xl font-bold text-gray-900">
-                    Pesanan Saat Ini
-                </h2>
-
-                <button type="button"
-                    onclick="kosongkanKeranjang()"
-                    class="text-sm text-red-500 font-semibold hover:text-red-700">
-                    Kosongkan
-                </button>
-
             </div>
 
-            <p class="text-sm text-gray-500 mb-5">
-                Produk yang dipilih:
-            </p>
+            <div class="mb-4 sm:mb-5">
+                {% include '_notifications.html' %}
+            </div>
 
-            <!-- ISI KERANJANG -->
-            <div id="keranjang" class="space-y-4 mb-8">
+            <!-- FILTER KATEGORI & TAUTAN CEPAT -->
+            <div class="cashier-toolbar flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3 mb-5 sm:mb-6">
+                <div class="cashier-category-filters flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label="Filter menu berdasarkan kategori">
+                    <button type="button"
+                        data-kategori="semua"
+                        onclick="filterProduk(this.dataset.kategori, this)"
+                        class="filter-btn pill-smooth px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-[#f5b841] text-[#1c1917] border border-[#f5b841] text-xs sm:text-sm font-bold">
+                        Semua
+                    </button>
 
-                <div class="text-center py-10 text-gray-400">
-                    <div class="text-5xl mb-3">🛒</div>
-                    Keranjang masih kosong.
+                    {% for kat in kategori %}
+                    <button type="button"
+                        data-kategori="{{ kat.nama|lower|e }}"
+                        onclick="filterProduk(this.dataset.kategori, this)"
+                        class="filter-btn pill-smooth px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-white text-stone-700 border border-stone-200 text-xs sm:text-sm font-semibold hover:bg-[#fcfbf9] hover:border-stone-300">
+                        {{ kat.nama }}
+                    </button>
+                    {% endfor %}
                 </div>
 
-            </div>
-
-            <!-- TOTAL HARGA -->
-            <div class="border-t border-gray-200 pt-5 mb-6">
-
-                <div class="flex justify-between items-center">
-
-                    <span class="text-xl font-bold text-gray-900">
-                        Total
-                    </span>
-
-                    <span id="total-harga"
-                        class="text-xl font-bold text-gray-900">
-                        Rp 0
-                    </span>
-
+                <div class="cashier-quick-links flex items-center gap-2 shrink-0">
+                    <a href="{{ url_for('riwayat_transaksi') }}"
+                        class="cashier-quick-link pill-smooth flex-1 sm:flex-initial text-center px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold text-stone-700 hover:bg-[#fcfbf9] hover:text-stone-900 whitespace-nowrap">
+                        Riwayat Transaksi
+                    </a>
+                    <a href="{{ url_for('pesanan_online') }}"
+                        class="cashier-quick-link pill-smooth flex-1 sm:flex-initial text-center px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm font-bold text-stone-700 hover:bg-[#fcfbf9] hover:text-stone-900 whitespace-nowrap">
+                        Pesanan Online
+                    </a>
                 </div>
+            </div>
+
+            <!-- DAFTAR PRODUK (2 KOLOM DI HP, 2 DI SM, 3 DI XL) -->
+            <div class="cashier-product-grid grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-5">
+
+                {% for item in produk %}
+                        {% set tersedia = item.stok > 0 and item.status_ready %}
+
+                        <button type="button"
+                            class="produk-card cashier-card menu-tile text-left bg-white p-3 sm:p-5 rounded-2xl sm:rounded-3xl shadow-sm border border-stone-200/80 flex flex-col justify-between {% if not tersedia %}cashier-card--unavailable opacity-75 cursor-not-allowed{% endif %}"
+                            data-id="{{ item.id }}"
+                            data-nama="{{ item.nama|e }}"
+                            data-harga="{{ item.harga }}"
+                            data-kategori="{{ item.kategori_rel.nama|lower|e }}"
+                            data-stok="{{ item.stok }}"
+                            {% if tersedia %}onclick="tambahProduk(this)"{% else %}disabled aria-label="{{ item.nama }} - menu habis"{% endif %}>
+
+                            <div>
+                                <!-- GAMBAR PRODUK -->
+                                <div class="cashier-product-image w-full h-24 sm:h-40 bg-[#faf8f5] border border-stone-100 rounded-xl sm:rounded-2xl mb-2 sm:mb-3.5 overflow-hidden relative">
+
+                                    {% if item.gambar %}
+                                        <img
+                                            src="{{ item.gambar|gambar_produk(item.nama) }}"
+                                            alt="{{ item.nama }}"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Ricebowl Ayam Geprek' %}
+                                        <img
+                                            src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRt49-WPr4cfaQ0wmF79f9XeFZ3LsQZF8N_To74ZqDimA&s=10"
+                                            alt="Ricebowl Ayam Geprek"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Ricebowl Sapi Lada Hitam' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBpZVZp8kvcr0-mE5GjMRn6t7iSCRBNMmBSWuGkxUAvg&s=10"
+                                            alt="Ricebowl Sapi Lada Hitam"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Ricebowl Sambal Matah' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSl3kU52Ipt-pszy3YqSM3JV8Fy-ztfOZczvpR-9QuemA&s=10"
+                                            alt="Ricebowl Sambal Mata"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Tost Coklat Keju' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTrakDfR2Hphw55iVvLJbshl1TEO4dy_gMV19xoYeleCyoIAoXTqSbimhk&s=10"
+                                            alt="Tost Coklat Keju"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Tost Telur Smoked Beef' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTwiekxxzXk4JAKU4PC9XDjV1KfJlWi9S_SLX2rc3TYtQ&s=10"
+                                            alt="Tost Telur Smoked Beef"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Tost Selai Kacang' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5Cnq299qkQCYeX7zfsdOvFpD-e0JyPir95D2S-f1HLQ&s=10"
+                                            alt="Tost Selai Kacang"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Kopi Susu Gula Aren' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQwZGr8NNibHhVGX5qFF-jV4hmACCOgBE4SEKZSLK0fqA&s=10"
+                                            alt="Kopi Susu Gula Aren"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Kopi Americano' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQsqI90JZHYgc6TLGtybNB5Z5cwcBqiqZ2hdB6oMKC3KQ&s=10"
+                                            alt="Kopi Americano"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Es Matcha Latte' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRPonM0hn0Sp4B91LmYcjj5zKkVftTp5HmU8UpwKm-zWg&s=10"
+                                            alt="Es Matcha Latte"
+                                            class="w-full h-full object-cover">
+
+                                    {% elif item.nama == 'Ricebowl chicken with egg' %}
+                                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3pYcbJ96o0qUdu0xNVobB5viBgFKCd8C2NwWur1hWsQ&s=10"
+                                            alt="Ricebowl chicken with egg"
+                                            class="w-full h-full object-cover">
+
+                                    {% else %}
+
+                                        <div class="w-full h-full flex items-center justify-center text-3xl sm:text-5xl">
+                                            🍞
+                                        </div>
+
+                                    {% endif %}
+
+                                    {% if not tersedia %}
+                                    <span class="absolute top-1.5 right-1.5 sm:top-2.5 sm:right-2.5 rounded-full bg-stone-900/85 px-2 py-0.5 sm:px-2.5 text-[10px] sm:text-[11px] font-bold text-white">
+                                        Habis
+                                    </span>
+                                    {% endif %}
+
+                                </div>
+
+                                <!-- INFORMASI PRODUK -->
+                                <h3 class="font-extrabold text-stone-900 text-xs sm:text-base lg:text-lg leading-snug line-clamp-2">
+                                    {{ item.nama }}
+                                </h3>
+
+                                <p class="font-bold text-stone-700 text-xs sm:text-base mt-0.5 sm:mt-1 tabular-nums">
+                                    {{ item.harga|rupiah }}
+                                </p>
+                            </div>
+
+                            <div class="mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-stone-100 flex flex-wrap items-center justify-between gap-1">
+                                <span class="text-[10px] sm:text-xs font-semibold text-stone-400">
+                                    Stok: {{ item.stok }}
+                                </span>
+
+                                {% if tersedia %}
+                                    <span class="text-[10px] sm:text-xs text-amber-800 font-extrabold">
+                                        + Keranjang
+                                    </span>
+                                {% else %}
+                                    <span class="text-[10px] sm:text-xs text-red-600 font-bold">
+                                        Menu habis
+                                    </span>
+                                {% endif %}
+                            </div>
+
+                        </button>
+                {% else %}
+                    <div class="col-span-full text-center bg-white rounded-3xl border border-stone-200/80 p-10 shadow-sm">
+                        <div class="text-5xl mb-3">🍞</div>
+                        <p class="text-stone-500 font-semibold">
+                        Belum ada menu yang terdaftar.
+                        </p>
+                    </div>
+                {% endfor %}
 
             </div>
 
-            <!-- FORM PEMBAYARAN -->
-            <form action="{{ url_for('proses_transaksi') }}"
-                method="POST"
-                data-confirm="Pastikan pembayaran sudah benar sebelum menyimpan transaksi."
-                data-confirm-title="Simpan transaksi?"
-                data-confirm-accept="Ya, simpan"
-                data-confirm-loading="Menyimpan Transaksi..."
-                onsubmit="return validasiTransaksi()">
+        </main>
 
-                <input type="hidden"
-                    name="items_json"
-                    id="items_json">
 
-                <input type="hidden"
-                    name="total_harga"
-                    id="input-total"
-                    value="0">
+        <!-- BAGIAN KANAN: PESANAN SAAT INI (TERKUNCI DI SAMPING KANAN SAAT MENU DI-SCROLL) -->
+        <aside class="cashier-sidebar w-full lg:w-[400px] xl:w-[420px] shrink-0 lg:h-full bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm flex flex-col overflow-hidden">
 
-                <!-- METODE PEMBAYARAN -->
-                <label class="block font-semibold text-gray-800 mb-3">
-                    Metode Pembayaran
-                </label>
+            <div class="p-4 sm:p-6 flex-1 min-h-0 overflow-y-auto flex flex-col justify-between">
 
-                <div class="flex gap-3 mb-6">
-
-                    <label class="flex-1 cursor-pointer">
-
-                        <input type="radio"
-                            name="metode_bayar"
-                            value="Tunai"
-                            class="peer sr-only"
-                            checked
-                            onchange="ubahMetode()">
-
-                        <div class="py-3 text-center rounded-xl bg-[#efede8] text-gray-700 font-semibold peer-checked:bg-[#f5b841] peer-checked:text-gray-900 transition">
-                            Tunai
+                <div>
+                    <div class="flex justify-between items-start gap-3 pb-3.5 border-b border-stone-100">
+                        <div>
+                            <h2 class="text-lg sm:text-2xl font-extrabold text-stone-900 tracking-tight leading-tight">
+                                Pesanan Saat Ini
+                            </h2>
+                            <p class="text-xs text-stone-500 mt-0.5">
+                                Produk yang dipilih:
+                            </p>
                         </div>
 
-                    </label>
+                        <button type="button"
+                            onclick="kosongkanKeranjang()"
+                            class="px-3 py-1.5 rounded-xl text-xs sm:text-sm text-red-600 font-bold hover:bg-red-50 transition-colors shrink-0">
+                            Kosongkan
+                        </button>
+                    </div>
 
-                    <label class="flex-1 cursor-pointer">
+                    <!-- ISI KERANJANG -->
+                    <div id="keranjang" class="space-y-3 my-4 max-h-[240px] lg:max-h-[260px] overflow-y-auto pr-0.5">
 
-                        <input type="radio"
-                            name="metode_bayar"
-                            value="Non tunai"
-                            class="peer sr-only"
-                            onchange="ubahMetode()">
-
-                        <div class="py-3 text-center rounded-xl bg-[#efede8] text-gray-700 font-semibold peer-checked:bg-[#f5b841] peer-checked:text-gray-900 transition">
-                            Non Tunai
+                        <div class="text-center py-7 px-4 rounded-2xl bg-[#faf8f5] border border-stone-200/70 text-stone-400">
+                            <div class="text-4xl mb-2">🛒</div>
+                            <p class="text-xs sm:text-sm font-semibold text-stone-500">Keranjang masih kosong.</p>
                         </div>
 
+                    </div>
+
+                    <!-- TOTAL HARGA -->
+                    <div class="rounded-2xl bg-[#faf8f5] border border-stone-200/70 px-4 py-3 mb-4">
+                        <div class="flex justify-between items-center gap-3">
+                            <span class="text-sm font-extrabold text-stone-700">
+                                Total
+                            </span>
+                            <span id="total-harga"
+                                class="text-lg sm:text-xl font-extrabold text-stone-900 tabular-nums">
+                                Rp 0
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FORM PEMBAYARAN -->
+                <form action="{{ url_for('proses_transaksi') }}"
+                    method="POST"
+                    data-confirm="Pastikan pembayaran sudah benar sebelum menyimpan transaksi."
+                    data-confirm-title="Simpan transaksi?"
+                    data-confirm-accept="Ya, simpan"
+                    data-confirm-loading="Menyimpan Transaksi..."
+                    onsubmit="return validasiTransaksi()">
+
+                    <input type="hidden"
+                        name="items_json"
+                        id="items_json">
+
+                    <input type="hidden"
+                        name="total_harga"
+                        id="input-total"
+                        value="0">
+
+                    <!-- METODE PEMBAYARAN -->
+                    <label class="block text-xs sm:text-sm font-extrabold text-stone-800 mb-2">
+                        Metode Pembayaran
                     </label>
 
-                </div>
+                    <div class="grid grid-cols-2 gap-2.5 mb-3.5">
 
-                <!-- UANG DITERIMA -->
-                <div class="mb-5" id="bagian-uang">
+                        <label class="cursor-pointer">
+                            <input type="radio"
+                                name="metode_bayar"
+                                value="Tunai"
+                                class="peer sr-only"
+                                checked
+                                onchange="ubahMetode()">
+                            <div class="pill-smooth py-2.5 px-3 text-center rounded-xl bg-[#faf8f5] border border-stone-200 text-xs sm:text-sm text-stone-700 font-bold peer-checked:bg-[#f5b841] peer-checked:border-[#f5b841] peer-checked:text-[#1c1917]">
+                                Tunai
+                            </div>
+                        </label>
 
-                    <label class="block text-gray-800 font-semibold mb-2">
-                        Uang Diterima
-                    </label>
+                        <label class="cursor-pointer">
+                            <input type="radio"
+                                name="metode_bayar"
+                                value="Non tunai"
+                                class="peer sr-only"
+                                onchange="ubahMetode()">
+                            <div class="pill-smooth py-2.5 px-3 text-center rounded-xl bg-[#faf8f5] border border-stone-200 text-xs sm:text-sm text-stone-700 font-bold peer-checked:bg-[#f5b841] peer-checked:border-[#f5b841] peer-checked:text-[#1c1917]">
+                                Non Tunai
+                            </div>
+                        </label>
 
-                    <input type="number"
-                        name="uang_diterima"
-                        id="uang-diterima"
-                        min="0"
-                        step="1"
-                        placeholder="Masukkan nominal uang"
-                        class="w-full p-4 border border-gray-300 rounded-xl focus:outline-none focus:border-[#f5b841] focus:ring-1 focus:ring-[#f5b841]"
-                        oninput="hitungKembalian()">
+                    </div>
 
-                </div>
+                    <!-- UANG DITERIMA -->
+                    <div class="mb-3.5" id="bagian-uang">
+                        <label class="block text-stone-800 font-bold text-xs sm:text-sm mb-1.5">
+                            Uang Diterima
+                        </label>
+                        <input type="number"
+                            name="uang_diterima"
+                            id="uang-diterima"
+                            min="0"
+                            step="1"
+                            placeholder="Masukkan nominal uang"
+                            class="w-full px-4 py-2.5 border border-stone-300 rounded-xl bg-[#faf8f5] focus:bg-white text-stone-900 font-bold text-sm focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all"
+                            oninput="hitungKembalian()">
+                    </div>
 
-                <!-- KEMBALIAN -->
-                <div class="flex justify-between items-center mb-8">
+                    <!-- KEMBALIAN -->
+                    <div class="flex justify-between items-center gap-3 mb-4 px-4 py-2.5 rounded-xl bg-[#fcfbf9] border border-stone-200/80">
+                        <span class="text-xs sm:text-sm font-bold text-stone-600">
+                            Kembalian
+                        </span>
+                        <span id="kembalian"
+                            class="font-extrabold text-sm sm:text-base text-stone-900 tabular-nums">
+                            Rp 0
+                        </span>
+                    </div>
 
-                    <span class="font-medium text-gray-600">
-                        Kembalian
-                    </span>
+                    <!-- TOMBOL BAYAR -->
+                    <button type="submit"
+                        id="tombol-bayar"
+                        class="btn-submit-pos w-full min-h-[46px] py-3 px-5 text-white rounded-xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center">
+                        <span>Bayar dan Catat Transaksi</span>
+                    </button>
 
-                    <span id="kembalian"
-                        class="font-bold text-lg text-gray-900">
-                        Rp 0
-                    </span>
+                </form>
 
-                </div>
+            </div>
 
-                <!-- TOMBOL BAYAR -->
-                <button type="submit"
-                    id="tombol-bayar"
-                    class="w-full py-4 bg-[#1a1714] text-white rounded-xl font-bold text-lg hover:bg-black transition shadow-lg">
+        </aside>
 
-                    Bayar dan Catat Transaksi
-
-                </button>
-
-            </form>
-
-        </div>
-
-    </aside>
-
-</div>
+    </div>
 
 
 <!-- JAVASCRIPT -->
@@ -436,9 +582,9 @@ function tampilkanKeranjang() {
     if (keranjang.length === 0) {
 
         container.innerHTML = `
-            <div class="text-center py-10 text-gray-400">
-                <div class="text-5xl mb-3">🛒</div>
-                Keranjang masih kosong.
+            <div class="text-center py-7 px-4 rounded-2xl bg-[#faf8f5] border border-stone-200/70 text-stone-400">
+                <div class="text-4xl mb-2">🛒</div>
+                <p class="text-xs sm:text-sm font-semibold text-stone-500">Keranjang masih kosong.</p>
             </div>
         `;
 
@@ -450,43 +596,43 @@ function tampilkanKeranjang() {
 
         container.innerHTML += `
 
-            <div class="border-b border-gray-100 pb-4">
+            <div class="cart-row-anim rounded-2xl bg-[#faf8f5] border border-stone-200/80 p-3.5">
 
-                <div class="flex justify-between gap-3">
+                <div class="flex justify-between items-start gap-3">
 
-                    <div>
-                        <h3 class="font-bold text-gray-800">
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-stone-900 text-xs sm:text-sm leading-snug">
                             ${escapeHTML(item.nama)}
                         </h3>
 
-                        <p class="text-sm text-gray-500">
+                        <p class="text-xs text-stone-500 font-medium mt-0.5 tabular-nums">
                             ${rupiah(item.harga)}
                         </p>
                     </div>
 
-                    <span class="font-bold text-gray-900">
+                    <span class="font-extrabold text-stone-900 text-xs sm:text-sm tabular-nums whitespace-nowrap shrink-0">
                         ${rupiah(subtotal)}
                     </span>
 
                 </div>
 
-                <div class="flex justify-between items-center mt-3">
+                <div class="flex justify-between items-center mt-2.5 pt-2 border-t border-stone-200/60">
 
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-2">
 
                         <button type="button"
                             onclick="ubahJumlah(${index}, -1)"
-                            class="w-8 h-8 bg-gray-100 rounded-lg font-bold hover:bg-gray-200">
+                            class="w-7 h-7 bg-white border border-stone-200 rounded-lg font-extrabold text-stone-700 hover:bg-stone-100 transition-colors">
                             -
                         </button>
 
-                        <span class="font-bold">
+                        <span class="font-extrabold text-xs sm:text-sm text-stone-900 min-w-[20px] text-center tabular-nums">
                             ${item.jumlah}
                         </span>
 
                         <button type="button"
                             onclick="ubahJumlah(${index}, 1)"
-                            class="w-8 h-8 bg-[#f5b841] rounded-lg font-bold">
+                            class="w-7 h-7 bg-[#f5b841] rounded-lg font-extrabold text-[#1c1917] hover:bg-[#f7c763] transition-colors">
                             +
                         </button>
 
@@ -494,7 +640,7 @@ function tampilkanKeranjang() {
 
                     <button type="button"
                         onclick="hapusProduk(${index})"
-                        class="text-sm text-red-500 font-semibold">
+                        class="text-xs text-red-600 font-bold hover:text-red-700 transition-colors">
                         Hapus
                     </button>
 
@@ -696,15 +842,15 @@ function filterProduk(kategori, tombol) {
 
     document.querySelectorAll(".filter-btn").forEach(btn => {
 
-        btn.classList.remove("bg-[#f5b841]", "font-bold");
+        btn.classList.remove("bg-[#f5b841]", "border-[#f5b841]", "text-[#1c1917]", "font-bold");
 
-        btn.classList.add("bg-white", "font-semibold");
+        btn.classList.add("bg-white", "border-stone-200", "text-stone-700", "font-semibold");
 
     });
 
-    tombol.classList.remove("bg-white", "font-semibold");
+    tombol.classList.remove("bg-white", "border-stone-200", "text-stone-700", "font-semibold");
 
-    tombol.classList.add("bg-[#f5b841]", "font-bold");
+    tombol.classList.add("bg-[#f5b841]", "border-[#f5b841]", "text-[#1c1917]", "font-bold");
 
 }
 

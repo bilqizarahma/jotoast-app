@@ -1,48 +1,177 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login Pegawai - Jotoast</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
+
+    <style>
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.jotoast-login-page {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #faf8f5;
+            color: #1c1917;
+            overflow-x: hidden;
+        }
+
+        @keyframes smoothFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-page-enter {
+            animation: smoothFadeUp 0.55s var(--ease-smooth) forwards;
+        }
+
+        .role-card {
+            transition: transform 0.24s var(--ease-smooth), border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.24s ease, color 0.24s ease;
+        }
+
+        .role-card:hover {
+            border-color: rgba(245, 184, 65, 0.85);
+            background-color: #fffdf9;
+        }
+
+        input[type="radio"]:checked + .role-card {
+            background-color: #1c1917;
+            border-color: #1c1917;
+            color: #f5b841;
+            box-shadow: 0 10px 20px -8px rgba(28, 25, 23, 0.35);
+        }
+
+        input[type="radio"]:checked + .role-card .role-sub {
+            color: #d6d3d1;
+        }
+
+        .btn-login-glow {
+            background-color: #f5b841;
+            color: #1c1917;
+            transition: transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), background-color 0.25s ease;
+        }
+
+        .btn-login-glow:hover {
+            background-color: #f7c35b;
+            transform: translateY(-1.5px);
+            box-shadow: 0 12px 24px -8px rgba(245, 184, 65, 0.55);
+        }
+
+        .btn-login-glow:active {
+            transform: scale(0.985);
+        }
+    </style>
 </head>
-<body class="login-page">
+<body class="jotoast-login-page flex flex-col min-h-screen selection:bg-[#f5b841] selection:text-[#1c1917]">
     {% include '_notifications.html' %}
-    <header class="menu-header flex justify-between items-center w-full">
-        <div>
-            <h1 class="text-[#f5b841] text-3xl font-bold tracking-tight">Jotoast</h1>
-            <p class="text-gray-300 text-sm mt-1">Pesan ricebowl, tost, dan kopi</p>
+
+    <!-- Sticky Glass Navbar (Disamakan dengan menu_online.html) -->
+    <header class="sticky top-0 z-40 w-full bg-[#1c1917]/95 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-10 py-3 sm:py-3.5 flex justify-between items-center gap-3">
+            <a href="{{ url_for('home') }}" class="min-w-0 focus:outline-none group">
+                <span class="block text-[#f5b841] text-xl sm:text-2xl font-extrabold tracking-tight leading-none group-hover:opacity-90 transition-opacity">
+                    Jotoast
+                </span>
+                <span class="block text-stone-300 text-[11px] sm:text-xs mt-1 leading-tight">
+                    Login Pegawai
+                </span>
+            </a>
         </div>
     </header>
-    <main class="login-shell">
-        <section class="login-form-panel">
-            <div class="login-form-content">
-                <h2>Masuk</h2>
-                <form action="{{ url_for('login') }}" method="POST" class="login-form">
-                    <fieldset class="login-role-options" aria-label="Pilih jenis akun">
-                        <legend class="sr-only">Masuk sebagai</legend>
-                        <label class="login-role-option">
-                            <input type="radio" name="role" value="owner" checked>
-                            <span>Admin</span>
-                        </label>
-                        <label class="login-role-option">
-                            <input type="radio" name="role" value="kasir">
-                            <span>Kasir</span>
-                        </label>
+
+    <main class="animate-page-enter flex-1 max-w-md sm:max-w-lg lg:max-w-4xl w-full mx-auto px-4 sm:px-8 lg:px-10 pt-6 pb-14 sm:py-10 flex items-center">
+        <section class="w-full bg-white rounded-3xl border border-stone-200/80 shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+            <!-- Panel Kiri (Laptop): Informasi & Identitas Brand -->
+            <div class="hidden lg:flex lg:col-span-5 bg-[#1c1917] text-white p-8 flex-col justify-between relative overflow-hidden">
+                <div class="pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-[#f5b841]/15 blur-2xl"></div>
+                <div class="pointer-events-none absolute -bottom-20 -left-20 w-48 h-48 rounded-full bg-[#f5b841]/10 blur-2xl"></div>
+
+                <div class="relative space-y-3">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-[#f5b841]">
+                        Portal Internal
+                    </span>
+                    <h2 class="text-2xl font-extrabold tracking-tight leading-snug text-white pt-1">
+                        Kelola pesanan &amp; operasional Jotoast
+                    </h2>
+                    <p class="text-xs sm:text-sm text-stone-300 leading-relaxed">
+                        Masuk menggunakan akun <strong class="text-white">Admin</strong> atau <strong class="text-white">Kasir</strong> untuk memantau status pesanan dan pembayaran.
+                    </p>
+                </div>
+
+                <div class="relative pt-6 mt-8 border-t border-white/10 text-xs text-stone-400">
+                    Pesan ricebowl, tost, dan kopi
+                </div>
+            </div>
+
+            <!-- Panel Kanan: Form Masuk -->
+            <div class="lg:col-span-7 p-6 sm:p-8 lg:p-10">
+                <div class="mb-6">
+                    <span class="lg:hidden inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#fff8e6] border border-[#f3d28a]/80 text-[11px] font-extrabold text-amber-800 mb-2">
+                        Portal Pegawai
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-stone-900 tracking-tight">Masuk</h1>
+                    <p class="text-stone-500 text-xs sm:text-sm mt-1">Pilih jenis akun lalu masukkan kredensialmu.</p>
+                </div>
+
+                <form action="{{ url_for('login') }}" method="POST" class="space-y-4">
+                    <fieldset class="space-y-2" aria-label="Pilih jenis akun">
+                        <legend class="block text-stone-900 font-bold text-xs sm:text-sm mb-1.5">Masuk sebagai</legend>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <label class="block cursor-pointer">
+                                <input type="radio" name="role" value="owner" class="peer sr-only" checked>
+                                <div class="role-card p-3 sm:p-3.5 rounded-2xl border border-stone-200/90 bg-[#faf8f5] text-stone-900 text-center">
+                                    <span class="block font-extrabold text-xs sm:text-sm">Admin</span>
+                                </div>
+                            </label>
+                            <label class="block cursor-pointer">
+                                <input type="radio" name="role" value="kasir" class="peer sr-only">
+                                <div class="role-card p-3 sm:p-3.5 rounded-2xl border border-stone-200/90 bg-[#faf8f5] text-stone-900 text-center">
+                                    <span class="block font-extrabold text-xs sm:text-sm">Kasir</span>
+                                </div>
+                            </label>
+                        </div>
                     </fieldset>
 
-                    <div class="login-field">
-                        <label for="username">Masukkan Username</label>
-                        <input id="username" type="text" name="username" autocomplete="username" placeholder="Masukkan username" required>
+                    <div>
+                        <label for="username" class="block text-stone-900 font-bold text-xs sm:text-sm mb-1.5">Masukkan Username</label>
+                        <input id="username" type="text" name="username" autocomplete="username" placeholder="Masukkan username" required
+                               class="w-full px-4 py-3 border border-stone-300 rounded-xl bg-[#faf8f5] focus:bg-white text-stone-900 font-medium text-sm focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all">
                     </div>
-                    <div class="login-field">
-                        <label for="password">Masukkan Kata Sandi</label>
-                        <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
+
+                    <div>
+                        <label for="password" class="block text-stone-900 font-bold text-xs sm:text-sm mb-1.5">Masukkan Kata Sandi</label>
+                        <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required
+                               class="w-full px-4 py-3 border border-stone-300 rounded-xl bg-[#faf8f5] focus:bg-white text-stone-900 font-medium text-sm focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/30 transition-all">
                     </div>
-                    <button type="submit" class="login-submit">Masuk</button>
+
+                    <div class="pt-2 space-y-3">
+                        <button type="submit"
+                                class="btn-login-glow w-full min-h-[44px] px-6 py-3 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2">
+                            <span>Masuk</span>
+                            <span>&rarr;</span>
+                        </button>
+
+                        <div class="text-center pt-1">
+                            <a href="/"
+                               class="inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold text-stone-500 hover:text-stone-900 transition-colors">
+                                <span>Kembali ke Beranda</span>
+                            </a>
+                        </div>
+                    </div>
                 </form>
-                <a href="/" class="login-back">&larr; Kembali ke Beranda</a>
             </div>
         </section>
     </main>

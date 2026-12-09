@@ -1,89 +1,318 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Menu - Jotoast</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
+
+    <style>
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body.jotoast-menu-page {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #faf8f5;
+            color: #1c1917;
+            overflow-x: hidden;
+        }
+
+        /* Sembunyikan scrollbar horizontal pada filter kategori di HP */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animasi Masuk Halaman & Kartu */
+        @keyframes smoothFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-page-enter {
+            animation: smoothFadeUp 0.65s var(--ease-smooth) forwards;
+        }
+
+        #menu-product-grid .menu-card {
+            animation: smoothFadeUp 0.55s var(--ease-smooth) backwards;
+            transition: transform 0.35s var(--ease-smooth), box-shadow 0.35s var(--ease-smooth), border-color 0.35s var(--ease-smooth);
+        }
+
+        #menu-product-grid .menu-card:nth-child(1) { animation-delay: 0.03s; }
+        #menu-product-grid .menu-card:nth-child(2) { animation-delay: 0.07s; }
+        #menu-product-grid .menu-card:nth-child(3) { animation-delay: 0.11s; }
+        #menu-product-grid .menu-card:nth-child(4) { animation-delay: 0.15s; }
+        #menu-product-grid .menu-card:nth-child(5) { animation-delay: 0.19s; }
+        #menu-product-grid .menu-card:nth-child(6) { animation-delay: 0.23s; }
+        #menu-product-grid .menu-card:nth-child(n+7) { animation-delay: 0.27s; }
+
+        #menu-product-grid .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 35px -12px rgba(28, 25, 23, 0.12);
+            border-color: rgba(245, 184, 65, 0.65);
+        }
+
+        #menu-product-grid .menu-card img {
+            transition: transform 0.6s var(--ease-smooth);
+        }
+
+        #menu-product-grid .menu-card:hover img {
+            transform: scale(1.06);
+        }
+
+        /* Styling Filter Kategori Aktif & Non-aktif */
+        .category-link {
+            transition: all 0.28s var(--ease-smooth);
+        }
+
+        .category-link.is-active {
+            background-color: #1c1917 !important;
+            color: #f5b841 !important;
+            border-color: #1c1917 !important;
+            box-shadow: 0 8px 20px -6px rgba(28, 25, 23, 0.35);
+        }
+
+        .category-link:not(.is-active):hover {
+            border-color: #f5b841;
+            background-color: #fffbf2;
+            color: #1c1917;
+        }
+
+        /* Custom Dropdown Urutkan */
+        .sort-dropdown-menu {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px) scale(0.97);
+            transform-origin: top right;
+            transition: opacity 0.24s var(--ease-smooth), transform 0.24s var(--ease-smooth), visibility 0.24s;
+        }
+
+        .sort-dropdown.is-open .sort-dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .sort-dropdown.is-open .sort-chevron {
+            transform: rotate(180deg);
+        }
+
+        .sort-chevron {
+            transition: transform 0.28s var(--ease-smooth);
+        }
+
+        /* Tombol Tambah ke Keranjang */
+        .menu-card-button {
+            background-color: #1c1917;
+            color: #ffffff;
+            transition: transform 0.25s var(--ease-smooth), background-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+        }
+
+        .menu-card-button:not(:disabled):hover {
+            background-color: #f5b841;
+            color: #1c1917;
+            box-shadow: 0 10px 20px -6px rgba(245, 184, 65, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .menu-card-button:not(:disabled):active {
+            transform: scale(0.98);
+        }
+
+        .menu-card-button:disabled {
+            background-color: #e7e5e4;
+            color: #a8a29e;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Toast Feedback Notifikasi Keranjang */
+        .menu-cart-feedback {
+            position: fixed;
+            bottom: 5.75rem;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 50;
+            background-color: #1c1917;
+            color: #f5b841;
+            border: 1px solid rgba(245, 184, 65, 0.35);
+            padding: 0.7rem 1.2rem;
+            border-radius: 1rem;
+            font-size: 0.8125rem;
+            font-weight: 700;
+            box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.3);
+            white-space: nowrap;
+            max-width: 92vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            animation: smoothFadeUp 0.3s var(--ease-smooth);
+        }
+
+        .menu-cart-feedback.is-error {
+            background-color: #991b1b;
+            color: #ffffff;
+            border-color: #fca5a5;
+        }
+    </style>
 </head>
-<body class="menu-page flex flex-col min-h-screen relative pb-36">
+<body class="jotoast-menu-page flex flex-col min-h-screen relative pb-28 sm:pb-36 selection:bg-[#f5b841] selection:text-[#1c1917]">
     {% include '_notifications.html' %}
 
-    <!-- Header -->
-    <header class="menu-header flex justify-between items-center w-full">
-        <div>
-            <a href="{{ url_for('home') }}" class="menu-header-brand text-[#f5b841] text-3xl font-bold tracking-tight">Jotoast</a>
-            <p class="text-gray-300 text-sm mt-1">Pesan ricebowl, tost, dan kopi</p>
+    <!-- Sticky Glass Navbar -->
+    <header class="sticky top-0 z-40 w-full bg-[#1c1917]/95 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-10 py-3 sm:py-3.5 flex justify-between items-center gap-3">
+            <a href="{{ url_for('home') }}" class="min-w-0 focus:outline-none group">
+                <span class="block text-[#f5b841] text-xl sm:text-2xl font-extrabold tracking-tight leading-none group-hover:opacity-90 transition-opacity">
+                    Jotoast
+                </span>
+                <span class="block text-stone-300 text-[11px] sm:text-xs mt-1 leading-tight">
+                    Daftar Menu
+                </span>
+            </a>
         </div>
-        <nav class="flex items-center gap-3">
-            <a href="{{ url_for('cek_status') }}" class="menu-login-link">Cek Pesanan</a>
-            <a href="{{ url_for('login') }}" class="menu-login-link">Login Pegawai</a>
-        </nav>
     </header>
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8">
+    <main class="animate-page-enter flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-8 lg:px-10 pt-5 pb-6 sm:py-8">
 
-        <a href="{{ url_for('home') }}" class="btn-back btn-back--light">&larr; Beranda</a>
+        <!-- Breadcrumb & Heading -->
+        <div class="mb-5 sm:mb-8">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-stone-500 mb-3">
+                <a href="{{ url_for('home') }}" class="hover:text-amber-700 transition-colors inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Beranda</span>
+                </a>
+                <span class="text-stone-300 select-none">/</span>
+                <span class="text-stone-900 font-bold">Daftar Menu</span>
+            </nav>
 
-        <div class="menu-section-heading" id="daftar-menu">
-            <div>
-                <h2>Daftar Menu</h2>
-                <p>Pilih menu, varian, dan jumlah pesananmu.</p>
+            <div id="daftar-menu">
+                <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight">Daftar Menu</h2>
+                <p class="text-stone-500 text-xs sm:text-base mt-1">Pilih menu, varian, dan jumlah pesananmu.</p>
             </div>
         </div>
 
         <!-- Filter kategori + urutan harga -->
         {% set u = urut_aktif if urut_aktif != 'default' else None %}
-        <div class="flex flex-wrap items-center gap-3 mb-8" id="menu-category-filters">
-            <a href="{{ url_for('menu_online', kategori='semua', urut=u) }}" class="category-link px-6 py-2.5 rounded-xl font-bold {% if kategori_aktif == 'semua' %}is-active{% else %}bg-white text-gray-700{% endif %}">Semua</a>
-            {% for kat in kategori %}
-            <a href="{{ url_for('menu_online', kategori=kat.nama, urut=u) }}" class="category-link px-6 py-2.5 rounded-xl font-semibold {% if kategori_aktif == kat.nama %}is-active{% else %}bg-white text-gray-700{% endif %}">{{ kat.nama }}</a>
-            {% endfor %}
+        {% set opsi_urut = [
+            ('default', 'Bawaan'),
+            ('termurah', 'Harga termurah'),
+            ('termahal', 'Harga termahal'),
+            ('nama', 'Nama A-Z')
+        ] %}
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-6 sm:mb-9 relative z-20" id="menu-category-filters">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0">
+                <a href="{{ url_for('menu_online', kategori='semua', urut=u) }}"
+                   class="category-link shrink-0 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm border border-stone-200/90 font-bold {% if kategori_aktif == 'semua' %}is-active{% else %}bg-white text-stone-700{% endif %}">
+                    Semua
+                </a>
+                {% for kat in kategori %}
+                <a href="{{ url_for('menu_online', kategori=kat.nama, urut=u) }}"
+                   class="category-link shrink-0 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm border border-stone-200/90 font-semibold {% if kategori_aktif == kat.nama %}is-active{% else %}bg-white text-stone-700{% endif %}">
+                    {{ kat.nama }}
+                </a>
+                {% endfor %}
+            </div>
 
-            <label class="w-full sm:w-auto sm:ml-auto flex items-center gap-2 text-sm font-semibold text-gray-600">
-                Urutkan
-                <select id="urut-menu" class="flex-1 sm:flex-none p-3 border border-gray-300 rounded-xl bg-white text-base text-gray-800">
-                    {% for kode, label in [('default', 'Bawaan'), ('termurah', 'Harga termurah'), ('termahal', 'Harga termahal'), ('nama', 'Nama A-Z')] %}
-                    <option value="{{ url_for('menu_online', kategori=kategori_aktif, urut=(kode if kode != 'default' else None)) }}" {% if urut_aktif == kode %}selected{% endif %}>{{ label }}</option>
+            <!-- Custom Dropdown Urutkan -->
+            <div class="sort-dropdown relative w-full sm:w-auto lg:ml-auto shrink-0" id="custom-sort-dropdown">
+                <button type="button"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        class="js-sort-toggle w-full sm:w-auto flex items-center justify-between gap-3 bg-white hover:border-[#f5b841] focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/25 px-3.5 py-2.5 rounded-2xl border border-stone-200/90 shadow-sm transition-all duration-200">
+                    <span class="inline-flex items-center gap-2 text-xs sm:text-sm">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100/80 text-amber-700 grid place-items-center shrink-0">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/></svg>
+                        </span>
+                        <span class="font-semibold text-stone-400">Urutkan:</span>
+                        <span class="font-extrabold text-stone-900">
+                            {% for kode, label in opsi_urut %}{% if urut_aktif == kode %}{{ label }}{% endif %}{% endfor %}
+                        </span>
+                    </span>
+                    <svg class="sort-chevron w-4 h-4 text-stone-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+
+                <div role="listbox"
+                     class="sort-dropdown-menu absolute right-0 left-0 sm:left-auto sm:min-w-[220px] mt-2 p-1.5 rounded-2xl bg-white/95 backdrop-blur-md border border-stone-200/90 shadow-xl z-30">
+                    {% for kode, label in opsi_urut %}
+                    {% set aktif = (urut_aktif == kode) %}
+                    <button type="button"
+                            role="option"
+                            aria-selected="{{ 'true' if aktif else 'false' }}"
+                            data-url="{{ url_for('menu_online', kategori=kategori_aktif, urut=(kode if kode != 'default' else None)) }}"
+                            class="js-sort-option w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-left text-xs sm:text-sm transition-colors duration-150
+                                   {% if aktif %}bg-[#1c1917] text-[#f5b841] font-extrabold{% else %}text-stone-700 font-semibold hover:bg-[#faf8f5] hover:text-stone-900{% endif %}">
+                        <span>{{ label }}</span>
+                        {% if aktif %}
+                        <svg class="w-4 h-4 text-[#f5b841] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                        {% endif %}
+                    </button>
                     {% endfor %}
-                </select>
-            </label>
+                </div>
+            </div>
         </div>
 
-        <!-- Daftar produk -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="menu-product-grid">
+        <!-- Daftar produk (2 kolom di HP, 3 di tablet/laptop, 4 di layar lebar) -->
+        <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 relative z-10" id="menu-product-grid">
             {% for item in produk %}
             {% set tersedia = item.status_ready and item.stok > 0 %}
             {% set src = item.gambar|gambar_produk(item.nama) %}
-            <div class="menu-card bg-white p-5 rounded-2xl flex flex-col justify-between {% if not tersedia %}opacity-70{% endif %}"
+            <div class="menu-card bg-white p-2.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-stone-200/80 shadow-sm flex flex-col justify-between {% if not tersedia %}opacity-75{% endif %}"
                  data-harga="{{ item.harga }}">
                 <div>
-                    <div class="menu-image w-full rounded-xl mb-4 overflow-hidden relative">
+                    <div class="aspect-[4/3] w-full rounded-xl sm:rounded-2xl mb-2.5 sm:mb-4 overflow-hidden bg-[#f2efe9] relative">
                         {% if src %}
-                        <img src="{{ src }}" alt="{{ item.nama }}" class="w-full h-full object-cover {% if not tersedia %}grayscale{% endif %}">
+                        <img src="{{ src }}" alt="{{ item.nama }}" loading="lazy" class="w-full h-full object-cover {% if not tersedia %}grayscale{% endif %}">
                         {% else %}
-                        <div class="w-full h-full bg-[#efede8]"></div>
+                        <div class="w-full h-full grid place-items-center text-stone-400 text-2xl sm:text-3xl bg-[#efede8]">&#127869;</div>
                         {% endif %}
                         <!-- Badge status ketersediaan -->
-                        <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-extrabold
-                            {% if tersedia %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-700{% endif %}">
+                        <span class="absolute top-2 left-2 sm:top-3 sm:left-3 px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-extrabold backdrop-blur-sm shadow-sm
+                            {% if tersedia %}bg-white/95 text-emerald-700{% else %}bg-red-100/95 text-red-700{% endif %}">
                             {{ 'Ready' if tersedia else 'Habis' }}
                         </span>
                     </div>
-                    <p class="text-xs font-bold uppercase tracking-wider text-[#b57a14]">{{ item.kategori_rel.nama }}</p>
-                    <h3 class="font-bold text-gray-900 text-lg">{{ item.nama }}</h3>
-                    <p class="menu-price mt-1">{{ item.harga|rupiah }}</p>
-                    <p class="text-sm font-semibold mt-2 {% if tersedia %}text-green-700{% else %}text-red-600{% endif %}">
-                        {% if tersedia %}Stok tersedia: {{ item.stok }} porsi{% else %}Stok habis{% endif %}
+
+                    <div class="flex flex-wrap items-center justify-between gap-1">
+                        <p class="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-700 truncate">
+                            {{ item.kategori_rel.nama }}
+                        </p>
+                        <p class="text-[10px] sm:text-xs font-semibold {% if tersedia %}text-emerald-700{% else %}text-red-600{% endif %}">
+                            {% if tersedia %}Stok: {{ item.stok }}{% else %}Habis{% endif %}
+                        </p>
+                    </div>
+
+                    <h3 class="font-extrabold text-stone-900 text-sm sm:text-lg mt-1 leading-snug line-clamp-2">
+                        {{ item.nama }}
+                    </h3>
+                    <p class="font-extrabold text-stone-900 text-sm sm:text-xl mt-0.5 sm:mt-1">
+                        {{ item.harga|rupiah }}
                     </p>
                 </div>
 
                 {% if tersedia %}
-                <form action="{{ url_for('tambah_keranjang', produk_id=item.id) }}" method="POST" class="mt-4 space-y-3">
+                <form action="{{ url_for('tambah_keranjang', produk_id=item.id) }}" method="POST" class="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-stone-100 space-y-2 sm:space-y-3">
 
                     {% if item.varian %}
-                    <select name="varian_id" required class="js-varian w-full p-3 border border-gray-300 rounded-xl text-base bg-white text-gray-800">
+                    <select name="varian_id" required
+                            class="js-varian w-full px-2.5 sm:px-3.5 py-2 sm:py-2.5 border border-stone-300 rounded-xl text-xs sm:text-sm font-medium bg-[#faf8f5] focus:bg-white text-stone-800 focus:outline-none focus:border-[#f5b841] focus:ring-2 focus:ring-[#f5b841]/25 transition-all">
                         <option value="" disabled selected>Pilih varian</option>
                         {% for v in item.varian %}
                         <option value="{{ v.id }}" data-tambah="{{ v.harga_tambahan }}">
@@ -93,47 +322,76 @@
                     </select>
                     {% endif %}
 
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <button type="button" class="js-minus w-10 h-10 rounded-lg bg-[#f4f3f0] border border-gray-300 font-bold text-gray-800 hover:bg-gray-200" aria-label="Kurangi">&minus;</button>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 bg-[#faf8f5] px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl border border-stone-200/70">
+                        <div class="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2">
+                            <button type="button"
+                                    class="js-minus w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white border border-stone-300 font-extrabold text-stone-800 hover:bg-stone-100 active:scale-90 transition-all grid place-items-center text-xs sm:text-base"
+                                    aria-label="Kurangi">&minus;</button>
                             <input type="number" name="jumlah" value="0" min="0" max="{{ item.stok }}" readonly
-                                   class="js-jumlah w-10 text-center font-bold text-gray-900 bg-transparent border-0 p-0">
-                            <button type="button" class="js-plus w-10 h-10 rounded-lg bg-[#f4f3f0] border border-gray-300 font-bold text-gray-800 hover:bg-gray-200" aria-label="Tambah">+</button>
+                                   class="js-jumlah w-7 sm:w-9 text-center font-extrabold text-stone-900 text-xs sm:text-sm bg-transparent border-0 p-0 focus:outline-none">
+                            <button type="button"
+                                    class="js-plus w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white border border-stone-300 font-extrabold text-stone-800 hover:bg-[#f5b841] hover:border-[#f5b841] active:scale-90 transition-all grid place-items-center text-xs sm:text-base"
+                                    aria-label="Tambah">+</button>
                         </div>
-                        <p class="text-sm text-gray-500 text-right">Subtotal
-                            <strong class="js-subtotal block text-gray-900 text-base">Rp0</strong>
-                        </p>
+                        <div class="flex sm:block items-center justify-between text-[10px] sm:text-xs text-stone-500 sm:text-right leading-tight border-t sm:border-t-0 border-stone-200/60 pt-1 sm:pt-0">
+                            <span>Subtotal</span>
+                            <strong class="js-subtotal block text-stone-900 font-extrabold text-xs sm:text-base sm:mt-0.5">Rp0</strong>
+                        </div>
                     </div>
 
-                    <button type="submit" disabled class="menu-card-button block text-center text-white px-5 py-2.5 rounded-xl text-sm font-bold transition shadow-md w-full">
-                        + Tambah ke Keranjang
+                    <button type="submit" disabled
+                            class="menu-card-button block text-center px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl text-[11px] sm:text-sm font-extrabold w-full">
+                        + Tambah
                     </button>
                 </form>
                 {% else %}
-                <div class="mt-5 text-center bg-gray-200 text-[#c62828] px-5 py-2.5 rounded-xl text-sm font-bold w-full cursor-not-allowed">Habis</div>
+                <div class="mt-2.5 sm:mt-4 pt-2.5 sm:pt-3.5 border-t border-stone-100">
+                    <div class="text-center bg-stone-100 text-red-600 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-sm font-bold w-full cursor-not-allowed">
+                        Habis
+                    </div>
+                </div>
                 {% endif %}
             </div>
             {% else %}
-            <p class="text-gray-500 col-span-full">Menu belum tersedia.</p>
+            <div class="col-span-full bg-white rounded-3xl border border-stone-200/80 p-10 text-center">
+                <p class="text-stone-500 font-semibold">Menu belum tersedia pada kategori ini.</p>
+            </div>
             {% endfor %}
         </div>
     </main>
 
-    <!-- Bar keranjang -->
-    <div class="menu-cart-bar fixed bottom-0 left-0 w-full border-t p-5 shadow-lg z-20">
-        <div class="max-w-7xl mx-auto flex justify-between items-center px-5 sm:px-8 lg:px-10">
-            <div class="text-gray-700">
-                <span class="text-sm font-medium">Keranjang Belanja</span>
-                <p class="font-bold text-gray-900 text-xl mt-0.5">
-                    <span id="menu-cart-count">{{ jumlah_keranjang }}</span> produk dipilih
-                </p>
-                <p class="text-sm text-gray-600">Total
-                    <strong id="menu-cart-total" class="text-gray-900">{{ total_keranjang|rupiah }}</strong>
+    <!-- Bar keranjang + Tombol Kosongkan Keranjang (Ikon Sampah Saja) -->
+    <div class="fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-md border-t border-stone-200/90 shadow-[0_-10px_30px_-10px_rgba(28,25,23,0.12)] z-30">
+        <div class="max-w-7xl mx-auto flex justify-between items-center gap-3 px-4 sm:px-8 lg:px-10 py-2.5 sm:py-4">
+            <div class="min-w-0">
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-stone-400">Keranjang</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] sm:text-xs font-extrabold">
+                        <span id="menu-cart-count" class="mr-1">{{ jumlah_keranjang }}</span> item
+                    </span>
+                    <button type="button"
+                            id="btn-kosongkan-keranjang"
+                            data-url="{{ url_for('kosongkan_keranjang') }}"
+                            {% if jumlah_keranjang|int == 0 %}hidden{% endif %}
+                            aria-label="Kosongkan keranjang"
+                            title="Kosongkan keranjang"
+                            class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-800 inline-flex items-center justify-center transition-all active:scale-90 shrink-0">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    </button>
+                </div>
+                <p class="text-xs sm:text-sm text-stone-500 mt-0.5 truncate">Total:
+                    <strong id="menu-cart-total" class="text-stone-900 font-extrabold text-sm sm:text-xl ml-0.5">{{ total_keranjang|rupiah }}</strong>
                 </p>
             </div>
-            <a href="{{ url_for('checkout') }}" class="menu-cart-button bg-[#f5b841] text-gray-900 px-10 py-3.5 rounded-xl font-bold shadow-md hover:bg-yellow-500 transition text-lg">Lihat Keranjang</a>
+
+            <a href="{{ url_for('checkout') }}"
+               class="shrink-0 inline-flex items-center justify-center gap-1.5 sm:gap-2 bg-[#f5b841] hover:bg-[#f7c35b] text-[#1c1917] px-3.5 sm:px-7 py-2.5 sm:py-3.5 rounded-xl sm:rounded-2xl font-extrabold text-xs sm:text-base shadow-md hover:shadow-lg transition-all duration-300 active:scale-95 whitespace-nowrap">
+                <span>Lihat Keranjang</span>
+                <span>&rarr;</span>
+            </a>
         </div>
     </div>
+
     <div id="menu-cart-feedback" class="menu-cart-feedback" role="status" aria-live="polite" hidden></div>
 
     <script>
@@ -141,6 +399,7 @@
         const cartCount = document.querySelector('#menu-cart-count');
         const cartTotal = document.querySelector('#menu-cart-total');
         const cartFeedback = document.querySelector('#menu-cart-feedback');
+        const clearCartBtn = document.querySelector('#btn-kosongkan-keranjang');
         let cartFeedbackTimer;
 
         const formatRupiah = (n) => 'Rp' + Number(n).toLocaleString('id-ID');
@@ -153,8 +412,28 @@
             cartFeedbackTimer = window.setTimeout(() => { cartFeedback.hidden = true; }, 3000);
         }
 
-        // Hitung ulang subtotal kartu: (harga + tambahan varian) x jumlah
-        // Jumlah awal 0, jadi subtotal awal Rp0 dan tombol tambah nonaktif.
+        if (clearCartBtn) {
+            clearCartBtn.addEventListener('click', async () => {
+                clearCartBtn.disabled = true;
+                try {
+                    const response = await fetch(clearCartBtn.dataset.url, {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.message || 'Gagal mengosongkan keranjang.');
+                    cartCount.textContent = 0;
+                    cartTotal.textContent = formatRupiah(0);
+                    clearCartBtn.hidden = true;
+                    showCartFeedback(result.message, false);
+                } catch (error) {
+                    showCartFeedback(error.message, true);
+                } finally {
+                    clearCartBtn.disabled = false;
+                }
+            });
+        }
+
         function hitungSubtotal(card) {
             const harga = Number(card.dataset.harga);
             const select = card.querySelector('.js-varian');
@@ -194,7 +473,35 @@
         }
 
         document.addEventListener('click', (event) => {
-            // Tombol + / - jumlah (minimal 0)
+            // Custom Dropdown Urutkan
+            const sortToggle = event.target.closest('.js-sort-toggle');
+            if (sortToggle) {
+                const dropdown = sortToggle.closest('.sort-dropdown');
+                const isOpen = dropdown.classList.toggle('is-open');
+                sortToggle.setAttribute('aria-expanded', String(isOpen));
+                return;
+            }
+
+            const sortOption = event.target.closest('.js-sort-option');
+            if (sortOption) {
+                const dropdown = sortOption.closest('.sort-dropdown');
+                if (dropdown) dropdown.classList.remove('is-open');
+                const targetUrl = sortOption.dataset.url;
+                if (targetUrl && targetUrl !== window.location.href) {
+                    loadCategory(targetUrl, true);
+                }
+                return;
+            }
+
+            if (!event.target.closest('.sort-dropdown')) {
+                document.querySelectorAll('.sort-dropdown.is-open').forEach((el) => {
+                    el.classList.remove('is-open');
+                    const btn = el.querySelector('.js-sort-toggle');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                });
+            }
+
+            // Tombol + / - jumlah
             const qtyBtn = event.target.closest('.js-plus, .js-minus');
             if (qtyBtn) {
                 const card = qtyBtn.closest('.menu-card');
@@ -214,12 +521,6 @@
         });
 
         document.addEventListener('change', (event) => {
-            // Urutan harga
-            if (event.target.id === 'urut-menu') {
-                loadCategory(event.target.value, true);
-                return;
-            }
-            // Varian -> hitung ulang subtotal
             if (event.target.classList.contains('js-varian')) {
                 hitungSubtotal(event.target.closest('.menu-card'));
             }
@@ -252,12 +553,12 @@
                 const result = await response.json();
                 if (!response.ok) throw new Error(result.message || 'Produk gagal ditambahkan ke keranjang.');
                 cartCount.textContent = result.jumlah_keranjang;
+                if (clearCartBtn) clearCartBtn.hidden = Number(result.jumlah_keranjang) === 0;
                 if (result.total_keranjang !== undefined) {
                     cartTotal.textContent = formatRupiah(result.total_keranjang);
                 }
                 showCartFeedback(result.message, false);
 
-                // Kembalikan kartu ke kondisi awal (jumlah 0, varian belum dipilih)
                 form.querySelector('.js-jumlah').value = 0;
                 const pilihVarian = form.querySelector('.js-varian');
                 if (pilihVarian) pilihVarian.selectedIndex = 0;

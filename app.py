@@ -1901,6 +1901,24 @@ def hapus_keranjang(kunci):
 
     return redirect(url_for('checkout'))
 
+@app.route('/keranjang/kosongkan', methods=['POST'])
+def kosongkan_keranjang():
+
+    session.pop('cart', None)
+    session.modified = True
+
+    pesan = 'Keranjang berhasil dikosongkan.'
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return jsonify(
+            success=True,
+            message=pesan,
+            jumlah_keranjang=0,
+            total_keranjang=0
+        )
+
+    flash(pesan, 'sukses')
+    return redirect(request.referrer or url_for('menu_online'))
+
 
 # ==========================================
 # 13. CHECKOUT ONLINE PELANGGAN (SPRINT 2)

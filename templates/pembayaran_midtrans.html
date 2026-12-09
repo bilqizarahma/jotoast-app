@@ -1,70 +1,236 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pembayaran Online - Jotoast</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='jotoast.css') }}">
-</head>
-<body class="checkout-page font-sans flex justify-center min-h-screen">
-    <div class="checkout-shell w-full min-h-screen relative">
 
-        <div class="checkout-header px-6 py-6 flex items-center gap-4">
-            <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}" class="btn-back">&larr; Status</a>
-            <h1 class="text-white text-2xl font-bold tracking-tight">Pembayaran Online</h1>
+    <style>
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.jotoast-payment-page {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #faf8f5;
+            color: #1c1917;
+            overflow-x: hidden;
+        }
+
+        @keyframes smoothFadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes subtleFloatGlow {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            50% {
+                transform: translate(-6px, 6px) scale(1.06);
+            }
+        }
+
+        .animate-page-enter {
+            animation: smoothFadeUp 0.55s var(--ease-smooth) forwards;
+        }
+
+        .animate-section {
+            opacity: 0;
+            animation: smoothFadeUp 0.6s var(--ease-smooth) forwards;
+        }
+
+        .delay-1 { animation-delay: 0.06s; }
+        .delay-2 { animation-delay: 0.14s; }
+
+        .ambient-orb {
+            animation: subtleFloatGlow 7s var(--ease-smooth) infinite;
+        }
+
+        .btn-pay-glow {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #f5b841 0%, #f7c763 100%);
+            color: #1c1917;
+            transition: transform 0.3s var(--ease-smooth), box-shadow 0.3s var(--ease-smooth), filter 0.25s ease;
+        }
+
+        .btn-pay-glow::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.42) 50%, transparent 75%);
+            transform: translateX(-120%);
+            transition: transform 0.7s var(--ease-smooth);
+        }
+
+        .btn-pay-glow:hover {
+            filter: brightness(1.03);
+            transform: translateY(-1.5px);
+            box-shadow: 0 14px 26px -10px rgba(245, 184, 65, 0.65);
+        }
+
+        .btn-pay-glow:hover::after {
+            transform: translateX(120%);
+        }
+
+        .btn-pay-glow:active {
+            transform: scale(0.985);
+        }
+
+        .btn-secondary-smooth {
+            transition: transform 0.25s var(--ease-smooth), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+
+        .btn-secondary-smooth:hover:not(:disabled) {
+            background-color: #faf8f5;
+            border-color: #d6d3d1;
+        }
+
+        .btn-secondary-smooth:active:not(:disabled) {
+            transform: scale(0.985);
+        }
+    </style>
+</head>
+<body class="jotoast-payment-page flex flex-col min-h-screen selection:bg-[#f5b841] selection:text-[#1c1917]">
+
+    <!-- Sticky Glass Navbar (Disamakan dengan menu_online.html) -->
+    <header class="sticky top-0 z-40 w-full bg-[#1c1917]/95 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-3.5 sm:px-8 lg:px-10 py-3 sm:py-3.5 flex justify-between items-center gap-3">
+            <a href="{{ url_for('home') }}" class="min-w-0 focus:outline-none group">
+                <span class="block text-[#f5b841] text-xl sm:text-2xl font-extrabold tracking-tight leading-none group-hover:opacity-90 transition-opacity">
+                    Jotoast
+                </span>
+                <span class="block text-stone-300 text-[11px] sm:text-xs mt-1 leading-tight">
+                    Pembayaran Online
+                </span>
+            </a>
+        </div>
+    </header>
+
+    <main class="animate-page-enter flex-1 max-w-xl sm:max-w-2xl lg:max-w-5xl w-full mx-auto px-4 sm:px-8 lg:px-10 pt-5 pb-14 sm:py-9">
+
+        <!-- Breadcrumb & Heading -->
+        <div class="mb-6 sm:mb-7">
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold text-stone-500 mb-3">
+                <a href="{{ url_for('home') }}" class="hover:text-amber-700 transition-colors inline-flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                    <span>Beranda</span>
+                </a>
+                <span class="text-stone-300 select-none">/</span>
+                <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}" class="hover:text-amber-700 transition-colors">Status Pesanan</a>
+                <span class="text-stone-300 select-none">/</span>
+                <span class="text-stone-900 font-bold">Pembayaran Online</span>
+            </nav>
+
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight">Pembayaran Online</h1>
+            <p class="text-stone-500 text-xs sm:text-sm lg:text-base mt-1">Selesaikan pembayaran agar pesananmu segera diproses.</p>
         </div>
 
-        <div class="page-container space-y-6">
-
+        <div class="space-y-5 lg:space-y-6">
             {% include '_notifications.html' %}
 
-            <div class="checkout-grid checkout-grid--even">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-stretch">
 
-                <div class="checkout-card checkout-sticky bg-white rounded-2xl p-6 text-center">
-                    <p class="text-xs font-bold uppercase tracking-wider text-gray-500">Total Pembayaran</p>
-                    <p class="text-4xl font-extrabold text-gray-900 mt-1">{{ transaksi.total_bayar|rupiah }}</p>
-                    <p class="text-sm text-gray-500 mt-1">Kode pesanan {{ transaksi.kode_pesanan }}</p>
-                    {% if transaksi.ongkir %}
-                    <p class="text-xs text-gray-500 mt-3">Termasuk ongkos kirim {{ transaksi.ongkir|rupiah }}.</p>
-                    {% endif %}
-                    <p class="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">
-                        Mode sandbox: pembayaran ini hanya simulasi dan tidak memindahkan uang asli.
-                    </p>
-                </div>
+                <!-- Kolom Kiri: Kartu Total Tagihan -->
+                <section class="animate-section delay-1 lg:col-span-5 bg-[#1c1917] text-white rounded-3xl p-6 sm:p-8 flex flex-col justify-between shadow-md relative overflow-hidden text-center">
+                    <div class="ambient-orb pointer-events-none absolute -top-20 -right-20 w-48 h-48 rounded-full bg-[#f5b841]/15 blur-2xl"></div>
+                    <div class="pointer-events-none absolute -bottom-20 -left-20 w-48 h-48 rounded-full bg-[#f5b841]/10 blur-2xl"></div>
 
-                <div class="space-y-6">
-                    <ol class="checkout-card bg-white rounded-2xl p-5 space-y-2 text-sm text-gray-700 list-decimal list-inside">
-                        <li>Tekan <strong>Bayar Sekarang</strong> untuk membuka jendela pembayaran TF.</li>
-                        <li>Pilih metode pembayaran dan selesaikan pembayaran.</li>
-                        <li>Status pesanan berubah otomatis menjadi lunas dan pesanan mulai diproses.</li>
-                    </ol>
-                    <div class="checkout-card p-5 sm:p-6 rounded-2xl space-y-3">
-                        <button type="button" id="tombol-bayar"
-                                class="checkout-submit block w-full text-center text-gray-900 px-6 py-4 rounded-xl font-bold shadow-lg">
-                            Bayar Sekarang
-                        </button>
-                        <button type="button" id="tombol-cek"
-                                class="block w-full min-h-[44px] rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-800 hover:bg-gray-50">
-                            Saya Sudah Bayar, Cek Status
-                        </button>
-                        <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}"
-                           class="block w-full min-h-[44px] leading-[44px] text-center rounded-xl border border-gray-300 bg-white text-sm font-bold text-gray-800 hover:bg-gray-50">
-                            Kembali ke Status Pesanan
-                        </a>
-                        <p id="pesan-bayar" class="text-xs text-center text-gray-500"></p>
-                        {% if midtrans_sandbox %}
-                        <p class="text-xs text-center text-gray-500">
-                            Mode sandbox: untuk transfer / virtual account, selesaikan pembayaran simulasi di
-                            <a href="https://simulator.sandbox.midtrans.com" target="_blank" rel="noopener" class="underline font-semibold">Midtrans Simulator</a>,
-                            lalu tekan <strong>Saya Sudah Bayar, Cek Status</strong>.
+                    <div class="relative flex-1 flex flex-col justify-center py-2">
+                        <div>
+                            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white/10 border border-white/10 text-[11px] font-bold uppercase tracking-wider text-stone-300">
+                                Kode Pesanan: <strong class="text-[#f5b841]">{{ transaksi.kode_pesanan }}</strong>
+                            </span>
+                        </div>
+
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-stone-400 mt-6">Total Pembayaran</p>
+                        <p class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#f5b841] tracking-tight mt-1.5">
+                            {{ transaksi.total_bayar|rupiah }}
                         </p>
+
+                        {% if transaksi.ongkir %}
+                        <div class="mt-3">
+                            <span class="inline-flex items-center gap-1.5 text-xs sm:text-sm text-stone-300 bg-white/5 border border-white/10 px-3.5 py-1 rounded-full">
+                                <span>Termasuk ongkos kirim <strong class="text-white">{{ transaksi.ongkir|rupiah }}</strong></span>
+                            </span>
+                        </div>
                         {% endif %}
                     </div>
-                </div>
+
+                    <div class="relative mt-6 pt-4 border-t border-white/10">
+                        <p class="rounded-2xl bg-[#f5b841]/15 border border-[#f5b841]/30 px-4 py-2.5 text-xs sm:text-sm font-medium text-[#f9d689] leading-relaxed">
+                            Mode sandbox: pembayaran ini hanya simulasi dan tidak memindahkan uang asli.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Kolom Kanan: Panduan + Tombol Aksi Menyatu Rapi -->
+                <section class="animate-section delay-2 lg:col-span-7 bg-white rounded-2xl sm:rounded-3xl border border-stone-200/80 p-5 sm:p-7 lg:p-8 shadow-sm flex flex-col justify-between space-y-6">
+                    <div>
+                        <h2 class="text-xs font-extrabold uppercase tracking-wider text-stone-400 mb-4">Cara Pembayaran</h2>
+                        <ol class="space-y-3.5 text-xs sm:text-sm text-stone-700">
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">1</span>
+                                <span class="leading-relaxed">Tekan <strong class="text-stone-900">Bayar Sekarang</strong> untuk membuka jendela pembayaran TF.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">2</span>
+                                <span class="leading-relaxed">Pilih metode pembayaran dan selesaikan pembayaran.</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs grid place-items-center shrink-0 mt-0.5">3</span>
+                                <span class="leading-relaxed">Status pesanan berubah otomatis menjadi lunas dan pesanan mulai diproses.</span>
+                            </li>
+                        </ol>
+
+                        {% if midtrans_sandbox %}
+                        <div class="mt-5 pt-4 border-t border-stone-100">
+                            <div class="rounded-2xl bg-[#fff8e6] border border-[#f3d28a]/80 p-3.5 sm:p-4 text-xs sm:text-sm text-stone-700 leading-relaxed">
+                                <span class="font-extrabold text-amber-900 block mb-0.5">Catatan Simulasi (Mode Sandbox):</span>
+                                Untuk transfer / virtual account, selesaikan pembayaran simulasi di
+                                <a href="https://simulator.sandbox.midtrans.com" target="_blank" rel="noopener" class="underline font-extrabold text-amber-800 hover:text-amber-950">Midtrans Simulator</a>,
+                                lalu tekan <strong class="text-stone-900">Saya Sudah Bayar, Cek Status</strong>.
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-4 border-t border-stone-100 space-y-2.5">
+                        <button type="button" id="tombol-bayar"
+                                class="btn-pay-glow w-full min-h-[44px] px-5 py-3 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                            <span>Bayar Sekarang</span>
+                        </button>
+
+                        <button type="button" id="tombol-cek"
+                                class="btn-secondary-smooth w-full min-h-[44px] px-5 py-3 rounded-xl border border-stone-200/90 bg-white text-xs sm:text-sm font-extrabold text-stone-800 disabled:opacity-50">
+                            Saya Sudah Bayar, Cek Status
+                        </button>
+
+                        <a href="{{ url_for('status_pesanan', kode=transaksi.kode_pesanan) }}"
+                           class="btn-secondary-smooth w-full min-h-[44px] px-5 py-3 flex items-center justify-center rounded-xl border border-stone-200/90 bg-white text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900">
+                            Kembali ke Status Pesanan
+                        </a>
+
+                        <p id="pesan-bayar" class="text-xs font-semibold text-center text-amber-700 empty:hidden pt-1"></p>
+                    </div>
+                </section>
+
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="{{ snap_js_url }}" data-client-key="{{ client_key }}"></script>
     <script>
